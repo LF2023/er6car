@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "version": 35,
-  "tag": "v35",
-  "file": "er6-hellocar-m3-v35.tar.gz",
-  "url": "https://gitee.com/lf5949/er6car/releases/download/v35/er6-hellocar-m3-v35.tar.gz",
-  "size": 13459941,
-  "sha256": "ee161b54a779cf04ad691aeddc5ded61a32831c3233e8da5b512b1015ce9e2b2"
+  "version": 36,
+  "tag": "v36",
+  "file": "er6-hellocar-m3-v36.tar.gz",
+  "url": "https://gitee.com/lf5949/er6car/releases/download/v36/er6-hellocar-m3-v36.tar.gz",
+  "size": 13460141,
+  "sha256": "c7bae970b4c27073797ce53ceef1c701b79db8b7b0e5476a64f3691601ba39d6"
 }

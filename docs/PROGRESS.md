@@ -2272,3 +2272,10 @@ GitHub [CAR](https://github.com/stars/LF2023/lists/car) 13 → 15，原有仓库
   2. **双机自由切换白名单**（[backend.rs](p2.7-candidate/src/receiver/src/hicar/backend.rs)、[radio.rs](p2.7-candidate/src/receiver/src/hicar/radio.rs)）：支持读取 `/data/hellocar/state/trusted_peers`（当前车机已写入 Mate 30 Pro + Mate 80，共 2 条，`chmod 600`）；空闲时白名单内谁先连用谁，投屏中禁止另一部抢屏，第 3 部未授权手机直接拒绝。
 - **实车验证**：通过 `Deploy-Er6Candidate.ps1 -ConfirmApply` 部署至车机（54s，`Candidate hashes verified and service active.`）；车主实车测试 Mate 80 小艺语音/通话及 Mate 80 ↔ Mate 30 Pro 双机自由切换，全部确认 **「可以」「都可以」「测试过了」**。
 - **未验项**：长途连续行驶稳定性；`v26` 回滚锚点 `/data/hellocar/backups/v26-before-p1/` 完整保留。
+
+## 2027-01-01 21:04 原生 USB 有线 HiCar 阶段 3 协议编码器（`er6-usb-hwnearby`）离线构建与验证
+
+- **交付物**：[usb-wired-prep/er6-usb-hwnearby/](usb-wired-prep/er6-usb-hwnearby/)（MIT clean-room，Rust `std` 零外部依赖）。
+- **协议对齐**：基于华为公开 HiCar 有线 USB 规范（`bmRequestType=0x40`、`bRequest=0x34`、`wValue=0x0000`、`wIndex=0x00A0`，`"hwnearby"` Nearby 头 + NCM `192.168.66.x` TLV），可直接生成 `er6-usb-probe --trigger --dry-run` 命令；TLV 标签号当前采用本地 `0x01–0x05` 约定，待实机对照核验。
+- **WSL ARMv7 QEMU 验证**：**19/19 通过**（库 13/13 + CLI 6/6），`-D warnings` 零告警；生成 [build/er6-usb-hwnearby](usb-wired-prep/er6-usb-hwnearby/build/er6-usb-hwnearby)（356 KB，`MAX_GLIBC=GLIBC_2.34`，SHA-256 `ab097ac3f9c8d093532af69469cb5a66471bbfc07752cf310e099b15285313fe`）；`/tmp/er6-usb-hwnearby-work` 已清理。
+- **未验项**：尚未在实车用 `er6-usb-probe --trigger` 发送 `0x40 / 0x34 / 0x00A0` 验证 `cdc_ncm` 切模式与 `usb1` 网卡建链。

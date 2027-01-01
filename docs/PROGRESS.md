@@ -2192,3 +2192,83 @@ GitHub [CAR](https://github.com/stars/LF2023/lists/car) 13 → 15，原有仓库
   - `src/{lib.rs,main.rs}`、[README.md](er6-log-analyzer/README.md)：一键解析 `consumer.log`/`hellocar.log`/`audio.log`（流式读取防 OOM），区分播歌中 XRUN（`<500ms`）与停播间隙（`>=500ms`），汇总 `mix_late`/`audio_streams`/`pipeline_blocked_restart`/`sdp_failed`/`peer_generation`/`business20_hold`/`phone_metadata`/混音器状态，内置 MAC/VIN 隐私检测告警且绝不回显原值，支持文本与 `--json` 输出。
 - **离线验证（WSL ARMv7 QEMU，`rustc 1.90.0` + `v26` Debian 12 `sysroot` + `-D warnings`）**：
   - Release 与测试均零警告通过 **14/14**；产物 `er6-log-analyzer/build/er6-log-analyzer`（stripped ARMv7 PIE，最高依赖 **`GLIBC_2.34`**，SHA-256 `90fd6ef031a062291ae88b4501a6ad71d8c84dfc839ef421fc97dac15111f912`）；空/缺文件目录优雅返回 `WARN`；WSL `/tmp/er6-log-work` 已清理（`LOG_WORK_CLEANUP_OK`）。
+
+### 2027-01-01 19:34 `p2.6-candidate` 实车全项验收通过 + 前排左 USB 有线预检通过（`192.168.3.50`）
+
+- **`p2.6-candidate` 实车部署与全项验收通过（Mate 30 Pro 5G，HarmonyOS 4.2 / HiCar 14.2）**：
+  - 经 `er6-ops/Deploy-Er6Candidate.ps1 -ConfirmApply` 48 s 一次部署上线（`Candidate hashes verified and service active`），路由 `/tmp/er6-ops-stage`、`uhttpd:18888` 与本机暂存均确认清零；live SHA-256 `a2368efc…` / `1f3f5cd8…`，`/data/hellocar/backups/v26-before-p1/` 完整保留。
+  - **P2.2 背光深浅色自动发现**：实车命中 `/sys/class/backlight/lcd-backlight/brightness`（夜间 `13/255`，实测日志见 `{"event":"day_night_synced","mode":"night"}`）。
+  - **P2.2 `<PCM` 空闲解码器回收**：实车 `audio_streams=1`，`ps` 确认仅 1 个 `ffmpeg` 进程常驻（彻底解决 P2.1 的 3 个闲置解码器残留）。
+  - **P2.3 代际识别**：日志准确记录 `{"event":"peer_generation","generation":"legacy","hicar_major":14,"session_epoch":1}`。
+  - **P2.4 视频背压防重启**：`2508` 帧、`336` 次触控/缩放事件期间 **`pipeline_blocked_restart=0`**、`video_gaps=0`、`rejected=0`、`clock_rtt_us=2759`（2.7 ms）。
+  - **P2.5 元数据被动解析**：安全接收手机 `phone_metadata (handshake)` 包（`parsed=true/false` 均不拆会话）。
+  - **P2.6 麦克风 120 Hz 高通 + 软限幅**：日志确认 `hpf=true`、`stage mic=streaming`、`microphone_packets=147`，车主确认微信语音、导航压低、双指缩放、深浅色「都通过」。
+  - **音频稳态**：`48000 Hz` 零重采样、`buffer_size=7680`（160 ms）、`pcm_blocks=5159`（约 103 s）、`audio_lost=0`、`audio_duplicates=0`（4 次 XRUN 中 2 次为 4.9s/0.8s 停播间隙，2 次为 28ms/4ms 轻微抖动）。
+- **前排左 USB 口只读预检实证（有线 HiCar 硬件门槛 100% 通过）**：
+  - 空口与插 Mate 30 Pro 两次运行 `usb-wired-prep/scripts/Run-Er6UsbPreflight.ps1`（纯只读）：
+  - 确认 ER6 内核 `modules.builtin` **原生内置** `cdc_ncm`、`cdc_ether`、`rndis_host`、`usbnet`、`dwc3`、`xhci-hcd`；原车 `usb0` 为内置 Qualcomm 4G T-Box（`05c6:902d`，不动）。
+  - 前排左 USB 口为标准 `xhci-hcd` 480 Mbps Host，插入 Mate 30 Pro 立即枚举出 **`2-1 HUAWEI LIO-AN00 (12d1:107e, speed=480)`**。
+- **当前车机落盘状态**：保留 **`p2.6-candidate`** 在车机日常使用，`v26` 完整备份保留于 `/data/hellocar/backups/v26-before-p1/`，自动 OTA 保持拆除。
+
+## 2027-01-01 19:45 原生 USB 有线 HiCar 第一阶段工具 `er6-usb-probe` 离线构建与验证
+
+- **交付物**：[usb-wired-prep/er6-usb-probe/](usb-wired-prep/er6-usb-probe/)（MIT clean-room，Rust `std` 零外部依赖）。
+- **静态审计**：
+  - 严格隔离 `unsafe` 至唯一 `ioctl(fd, USBDEVFS_CONTROL, ptr)` 调用；32 位 ARMv7 下 `size_of::<UsbDevFsCtrlTransfer>() == 16`、`USBDEVFS_CONTROL == 0xC010_5500`。
+  - 硬件级安全护栏：强拒 `05c6:902d`（ER6 内置 4G T-Box `usb0`）、`1d6b:*`（root hub）及一切非 `12d1` 设备；实发前在已打开的 usbfs fd 上再次核对前 12 字节 USB 设备描述符（防地址复用 TOCTOU）；不读不输出 `serial` 和 MAC。
+- **WSL ARMv7 QEMU 验证**：
+  - `cargo +1.90.0 test --target armv7-unknown-linux-gnueabihf`（`-D warnings` + `qemu-arm-static`）：**11/11 通过**（库 7/7 + CLI 4/4）。
+  - Debian 12 `sysroot` 发布编译（`-C strip=symbols -D warnings`）：生成 [build/er6-usb-probe](usb-wired-prep/er6-usb-probe/build/er6-usb-probe)（400 KB，stripped ARMv7 ELF，`MAX_GLIBC=GLIBC_2.34`，SHA-256 `64805762d960319f9a11eff564ee9b3e7ec2b30bbbf31eae65490d33d3afb424`）；`--version` / `--help` QEMU 冒烟通过；`/tmp/er6-usb-probe-work` 已清理。
+- **未验项**：尚未传上车机，未实车执行 `--scan`、`--trigger --dry-run` 或实发控制传输；待车主逐项确认后再执行。
+
+## 2027-01-01 19:51 实车 USB EP0 通信验证通过（`er6-usb-probe` + Mate 30 Pro）
+
+- **本车实测**（`192.168.3.50:4445`，经车主逐项确认，通过 `/data/hellocar/sysroot/ld-linux-armhf.so.3` 加载 `/tmp/er6-usb-probe`，测完自动删除车机 `/tmp` 与路由器临时文件）：
+  1. 空口 `--scan`：返回空（自动屏蔽内置 T-Box `05c6:902d` / `usb0` 与 root hub），`--trigger --dry-run` 安全拒绝（`no matching Huawei target`）。
+  2. 插 Mate 30 Pro 至前排左侧 USB 口后 `--scan`：识别 `/dev/bus/usb/002/005 12d1:107e 480 Mbps HUAWEI LIO-AN00`（`if=00 usbmtp`、`if=01 usb-storage`）。
+  3. 实发 1 条只读 AOA `GET_PROTOCOL`（`ioctl=0xC0105500`、`bRequestType=0xC0`、`bRequest=0x33`、`wLength=2`）：**`USBDEVFS_CONTROL returned 2 bytes`（`RC_TRIGGER=0`）**，手机与车机保持稳定，`POST-SCAN` 无异常。
+- **结论**：ER6 原车前排左 USB 口 + 内核 `usbfs` + Mate 30 Pro（HarmonyOS 4.2）的底层控制通道已 100% 实车打通。
+- **下一步**：离线调研华为有线 HiCar `CDC-NCM` 切模式握手与有线/无线共存架构（阶段 2），完成后再安排下一次上车验证。
+
+## 2027-01-01 20:11 Mate 80（HarmonyOS NEXT / HiCar 15）实车首次联调结果
+
+- **配对与切换**：
+  - 首次尝试时因 `/data/hellocar/state/last_peer` 锁定 Mate 30 Pro，车机在 RFCOMM `dlci=46` 拒绝新手机导致 Mate 80 反复弹窗输入连接码。
+  - 经车主确认，已备份 `last_peer` 至 `/data/hellocar/state/last_peer.mate30.bak`，执行 `hellocar-session.sh forget-peer` 并重启 `hellocar-daily.service` 打开 120s 配对窗口。
+- **Mate 80 实车通过项**：
+  - BLE 发现、RFCOMM Nearby（`dlci=46`）、Business（`dlci=48`）全部打通。
+  - **P2.3 实车命中**：`{"event":"peer_generation","generation":"next","hicar_major":15,"session_epoch":12}`。
+  - **HiChain 3 步 PIN 认证**：`authenticated: true`（`native_code: 0`, `results: [2,3,0]`），`last_peer` 已更新为 Mate 80。
+  - **Wi-Fi + DMSDP 控制通道**：`tcp_connected` -> `dmsdp_negotiated`（`session_established`）-> `day_night_synced (night)` 全部通过。
+- **唯一阻塞点（已精确定位）**：
+  - `hisight_connected` 后立即触发 `{"error":"invalid header row","event":"session_worker_error","op":"hisight-receive"}` -> `hisight_parse_stopped (protocol_error)`。
+  - 对应源码：[p2.6-candidate/src/receiver/src/hicar/wire.rs](p2.6-candidate/src/receiver/src/hicar/wire.rs#L161)（`Messages::take` 要求 `\r\n\r\n` 前每一行 header 必须含 `:`）。
+- **待确认**：需确认车主是否立即恢复 Mate 30 Pro 绑定，以及是否抓取 Mate 80 该 RTSP 行的脱敏结构特征以修复 HiSight 解析。
+
+## 2027-01-01 20:20 原生 USB 有线 HiCar 阶段 2（`er6-usb-ncm-daemon`）离线构建与验证
+
+- **交付物**：[usb-wired-prep/er6-usb-ncm-daemon/](usb-wired-prep/er6-usb-ncm-daemon/)（MIT clean-room，Rust `std` 零外部依赖，9 个文件）。
+- **WSL ARMv7 QEMU 验证**：
+  - `cargo +1.90.0 test --target armv7-unknown-linux-gnueabihf`（`-D warnings` + `qemu-arm-static`）：**18/18 通过**（含 `TransportArbiter` 有线/无线共存仲裁、`UsbSwitchSequence` AOA 序列校验、`poll_wired_net` Unix sysfs 模拟与 `usb0`/`5-1` 隔离、防 MAC/serial 泄漏）。
+  - Debian 12 `sysroot` 发布编译（`-C strip=symbols -D warnings`）：[build/er6-usb-ncm-daemon](usb-wired-prep/er6-usb-ncm-daemon/build/er6-usb-ncm-daemon)（368 KB，`MAX_GLIBC=GLIBC_2.34`，SHA-256 `cc5e740b0da84c124a5edce6fbda69a14bb34fa3516b99ea6d36a3fabae561ae`）；`--version` 与 `--plan-aoa` QEMU 冒烟通过；`/tmp/er6-usb-ncm-work` 已清理。
+- **未验项**：尚未部署至车机，未接入实车热插拔/NCM 网络链路验证。
+
+## 2027-01-01 20:35 `p2.7-candidate` 实车点亮 Mate 80（HarmonyOS NEXT / HiCar 15）！
+
+- **两项 HarmonyOS NEXT / HiCar 15 根因修复**（均已合入 [p2.7-candidate/](p2.7-candidate/)，不改冻结的 `p2.6-candidate/` 与 `v26/`）：
+  1. **重复 RTSP 状态行去重**（[hisight.rs](p2.7-candidate/src/receiver/src/hicar/hisight.rs)）：实车抓包证实 Mate 80 在 HiSight 握手回复中发送重复状态行 `RTSP/1.0 200 OK\r\nRTSP/1.0 200 OK\r\nDate: \r\nServer: localhost\r\nCseq: 2`，原 `wire.rs` 报 `"invalid header row"` 断开；已做重复 `RTSP/1.0 ` 状态行去重并补回归单测。
+  2. **媒体活跃保活 + 宽限超时**（[backend.rs](p2.7-candidate/src/receiver/src/hicar/backend.rs)）：首次出屏渲染 136 帧（`GST_STATE_PLAYING`）后因 DMSDP 控制通道静音 8 秒触发 `control_peer_timeout`；现由 `epoch_video_frames` / `audio_frames` 增量刷新 `c.last_valid`，并将 `media_live` 时协商态超时放宽至 20s（静止画面防误判，断流仍可正常检测）。
+- **构建与实车验证**：
+  - WSL ARMv7 QEMU：`cargo +1.90.0 test --lib` **172/172 通过**，`-D warnings` 零告警，`MAX_GLIBC=GLIBC_2.34`，`hellocar` SHA-256 `ac234c23a3de6dd02032c8cafb4a21211f8610858c6f9d3f14c2fe837dafcfec`。
+  - 通过 `er6-ops\Deploy-Er6Candidate.ps1 -ConfirmApply` 部署至车机（44s，`Candidate hashes verified and service active.`）。
+  - **车主实车确认**：Mate 80 连接车机（HarmonyOS NEXT 界面显示为 `car`）后画面稳住，车主确认 **「连上了」「可用」**。
+- **回滚与绑定状态**：`/data/hellocar/backups/v26-before-p1/` 完整保留；`/data/hellocar/state/last_peer` 当前绑定 Mate 80，旧 Mate 30 Pro 绑定备份于 `/data/hellocar/state/last_peer.mate30.bak`。
+- **未验项**：Mate 80 长时间行驶稳定性、麦克风/双指缩放/导航压低逐项细测及 `bridge_stats` 采集、Mate 30 Pro 在 `p2.7-candidate` 上的回归复测。
+
+## 2027-01-01 20:57 `p2.7-candidate` 实车打通 Mate 80 麦克风（小艺/通话）+ 双机自由切换
+
+- **新增两项根因修复与增强**（合入 [p2.7-candidate/](p2.7-candidate/)，SHA-256 `e5eac9a3aa42cea96f004f5913e3edcf0dfa906dd62b11837e6e11e5272721d0`，WSL ARMv7 QEMU **172/172** 单测通过，`MAX_GLIBC=GLIBC_2.34`，`-D warnings` 零告警）：
+  1. **Mate 80（HiCar 15）麦克风 3 步握手兼容**（[dmsdp.rs](p2.7-candidate/src/receiver/src/hicar/dmsdp.rs)）：实车抓包证实 HarmonyOS NEXT 麦克风流程为 `SET_PARAMETER (OPTIONS)` -> `SETUP (含 CryptoSwitch)` -> `SET_PARAMETER (AudioParameter)`，不发单独 `PLAY`；已放行 `Crypto` 阶段 `SETUP` 并在 `AudioParameter` 协商完成后立即置 `MicPhase::Ready` 启动录播，同时保持对旧代 `PLAY` 幂等兼容。
+  2. **双机自由切换白名单**（[backend.rs](p2.7-candidate/src/receiver/src/hicar/backend.rs)、[radio.rs](p2.7-candidate/src/receiver/src/hicar/radio.rs)）：支持读取 `/data/hellocar/state/trusted_peers`（当前车机已写入 Mate 30 Pro + Mate 80，共 2 条，`chmod 600`）；空闲时白名单内谁先连用谁，投屏中禁止另一部抢屏，第 3 部未授权手机直接拒绝。
+- **实车验证**：通过 `Deploy-Er6Candidate.ps1 -ConfirmApply` 部署至车机（54s，`Candidate hashes verified and service active.`）；车主实车测试 Mate 80 小艺语音/通话及 Mate 80 ↔ Mate 30 Pro 双机自由切换，全部确认 **「可以」「都可以」「测试过了」**。
+- **未验项**：长途连续行驶稳定性；`v26` 回滚锚点 `/data/hellocar/backups/v26-before-p1/` 完整保留。

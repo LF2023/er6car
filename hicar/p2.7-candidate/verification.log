@@ -1,0 +1,424 @@
+=== EXTRACT SYSROOT ===
+=== COPY P2.6 SOURCES ===
+=== TOOLCHAIN ===
+rustc 1.90.0 (1159e78c4 2025-09-14)
+cargo 1.90.0 (840b83a10 2025-07-30)
+=== BUILD RELEASE BINARIES (Debian 12 sysroot -> GLIBC_2.34, ZERO-WARNING CHECK) ===
+   Compiling proc-macro2 v1.0.103
+   Compiling unicode-ident v1.0.20
+   Compiling quote v1.0.41
+   Compiling serde_core v1.0.228
+   Compiling serde_json v1.0.145
+   Compiling libc v0.2.177
+   Compiling serde v1.0.228
+   Compiling ryu v1.0.20
+   Compiling memchr v2.7.6
+   Compiling cfg-if v1.0.4
+   Compiling itoa v1.0.15
+   Compiling hicar-rfcomm v0.1.0 (/tmp/er6-p26-work/src/receiver/hicar-rfcomm)
+   Compiling libloading v0.8.9
+   Compiling syn v2.0.108
+   Compiling serde_derive v1.0.228
+   Compiling hellocar v0.1.0 (/tmp/er6-p26-work/src/receiver)
+    Finished `release` profile [optimized] target(s) in 33.75s
+   Compiling libc v0.2.177
+   Compiling hicar-consumer v0.1.0 (/tmp/er6-p26-work/src/consumer)
+    Finished `release` profile [optimized] target(s) in 4.41s
+=== ABI & BINARY CHECK ===
+/tmp/er6-p26-work/target-rel/armv7-unknown-linux-gnueabihf/release/hellocar: ELF 32-bit LSB pie executable, ARM, EABI5 version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-armhf.so.3, BuildID[sha1]=4ae32e22e4d17fbf8272bccba5a4e0bdbf65b494, for GNU/Linux 3.2.0, stripped
+/tmp/er6-p26-work/target-rel/armv7-unknown-linux-gnueabihf/release/hicar-consumer: ELF 32-bit LSB pie executable, ARM, EABI5 version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-armhf.so.3, BuildID[sha1]=68fc9c75470f6206c0d01b4a5b1551eb9497ebe9, for GNU/Linux 3.2.0, stripped
+hellocar max GLIBC: GLIBC_2.34
+hicar-consumer max GLIBC: GLIBC_2.34
+ 0x00000001 (NEEDED)                     Shared library: [libgcc_s.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [libgcc_s.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [ld-linux-armhf.so.3]
+total 2.2M
+-rwxrwxrwx 1 root root 1.6M Jan  1 17:46 hellocar
+-rwxrwxrwx 1 root root 684K Jan  1 17:46 hicar-consumer
+a2368efce616cabddf34e828987d1a31c9e440d94036d3a5e344d067da52e430  /mnt/c/WebDAV/ER6-AliOS/p2.6-candidate/build/hellocar
+1f3f5cd87c58e196a2c318db5026aef0a86987fe948bbda9d35c39172a28499b  /mnt/c/WebDAV/ER6-AliOS/p2.6-candidate/build/hicar-consumer
+=== RUN FULL UNIT TESTS (ARMv7 QEMU, ZERO-WARNING CHECK) ===
+   Compiling hicar-rfcomm v0.1.0 (/tmp/er6-p26-work/src/receiver/hicar-rfcomm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.81s
+     Running unittests src/lib.rs (/tmp/er6-p26-work/target-test/armv7-unknown-linux-gnueabihf/debug/deps/hicar_rfcomm-10bda2d6dba8ea50)
+
+running 49 tests
+test l2cap::tests::sockaddr_l2_layout ... ok
+test l2cap::tests::mac_parse_reverses_octets ... ok
+test l2cap::tests::listen_fails_cleanly_without_bluetooth ... ok
+test rfcomm::tests::mcc_roundtrip ... ok
+test rfcomm::tests::client_mux_bad_fcs_ua_does_not_open_mux ... ok
+test rfcomm::tests::client_mux_mtu_from_pn_caps_frames_and_invalid_mtu_falls_back ... ok
+test rfcomm::tests::client_mux_dm0_and_disc0_close_whole_mux_with_events_for_all_dlcs ... ok
+test rfcomm::tests::client_mux_handles_fragmented_and_coalesced_l2cap_reads ... ok
+test rfcomm::tests::client_mux_basic_mode_no_credit_gating_and_no_credit_bytes ... ok
+test rfcomm::tests::client_mux_credit_budget_assigns_once_and_replenishes_rx_in_bulk ... ok
+test rfcomm::tests::pn_payload_layout ... ok
+test rfcomm::tests::client_mux_sabm_pn_sabm_ua_msc_strict_order_and_mcc_address_bits ... ok
+test rfcomm::tests::client_mux_reopen_same_dlci_after_peer_close_works ... ok
+test rfcomm::tests::server_does_not_replenish_without_credit_flow_control ... ok
+test rfcomm::tests::server_replenishes_rx_credits ... ok
+test rfcomm::tests::bad_fcs_frames_are_dropped_without_events_or_replies ... ok
+test rfcomm::tests::server_truncated_then_complete_frames_are_buffered ... ok
+test rfcomm::tests::server_dlci_zero_sabm_and_disc_manage_the_multiplexer ... ok
+test rfcomm::tests::server_holds_tx_until_pn_grants_credits ... ok
+test rfcomm::tests::client_mux_ignores_foreign_pn_rsp_and_answers_peer_pn_cmd_and_msc ... ok
+test rfcomm::tests::server_ts710_pn_answers_zero_convergence_and_does_not_gate_tx ... ok
+test rfcomm::tests::server_answers_pn_and_msc ... ok
+test rfcomm::tests::server_chunks_outbound_and_buffers_until_established ... ok
+test ts0710::tests::fcs_table_matches_linux_rfcomm_crc_table ... ok
+test ts0710::tests::address_roundtrip ... ok
+test rfcomm::tests::client_mux_and_server_session_loopback_two_dlcs_first_pairing_shape ... ok
+test ts0710::tests::command_fcs_covers_length_octet ... ok
+test sdp::tests::unknown_pdu_returns_error ... ok
+test ts0710::tests::incomplete_then_complete ... ok
+test ts0710::tests::linux_kernel_uih_vectors_fcs_covers_address_and_control_only ... ok
+test ts0710::tests::mcc_shape_matches_reference ... ok
+test ts0710::tests::perl_test_vector_plain_uih_placeholder_fcs_is_not_accepted ... ok
+test ts0710::tests::linux_kernel_command_vectors ... ok
+test rfcomm::tests::client_mux_two_dlcs_share_one_connection_and_close_independently ... ok
+test ts0710::tests::perl_test_vector_credit_uih ... ok
+test sdp::tests::incomplete_request_returns_none ... ok
+test sdp::tests::attrs_blob_starts_with_handle ... ok
+test sdp::tests::de_roundtrip_basic ... ok
+test sdp::tests::search_request_hits_and_misses ... ok
+test sdp::tests::uuid128_pattern_matches ... ok
+test ts0710::tests::perl_test_vector_two_frames_no_misalignment ... ok
+test rfcomm::tests::server_tx_respects_negotiated_credits_and_mtu ... ok
+test ts0710::tests::roundtrip_all_kinds ... ok
+test rfcomm::tests::server_credit_replenishes_before_budget_runs_out_and_trace_is_payload_free ... ok
+test ts0710::tests::two_octet_length_is_invalid_on_commands ... ok
+test ts0710::tests::two_octet_length_matches_linux_btstack_wireshark ... ok
+test rfcomm::tests::server_multiple_dlcis_on_one_connection_are_isolated ... ok
+test rfcomm::tests::server_two_dlcs_gate_independently_and_one_close_keeps_the_other ... ok
+test sdp::tests::attr_request_and_search_attr_yield_channel ... ok
+
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+   Doc-tests hicar_rfcomm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling proc-macro2 v1.0.103
+   Compiling unicode-ident v1.0.20
+   Compiling quote v1.0.41
+   Compiling serde_core v1.0.228
+   Compiling serde v1.0.228
+   Compiling serde_json v1.0.145
+   Compiling libc v0.2.177
+   Compiling itoa v1.0.15
+   Compiling ryu v1.0.20
+   Compiling memchr v2.7.6
+   Compiling cfg-if v1.0.4
+   Compiling hicar-rfcomm v0.1.0 (/tmp/er6-p26-work/src/receiver/hicar-rfcomm)
+   Compiling libloading v0.8.9
+   Compiling syn v2.0.108
+   Compiling serde_derive v1.0.228
+   Compiling hellocar v0.1.0 (/tmp/er6-p26-work/src/receiver)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.91s
+     Running unittests src/lib.rs (/tmp/er6-p26-work/target-test/armv7-unknown-linux-gnueabihf/debug/deps/hellocar-7ba772593894e94d)
+
+running 171 tests
+test hicar::backend::unix::day_night_hysteresis ... ok
+test hicar::backend::unix::pairing_tests::advertising_pauses_only_after_a_real_projection ... ok
+{"event":"business20_hold","reason":"auth_failed","result":"dropped","session_epoch":7}
+test hicar::backend::unix::pairing_tests::advertising_resume_backoff_is_bounded ... ok
+test hicar::backend::unix::pairing_tests::business20_hold_generation_gate ... ok
+{"event":"business20_hold","reason":"timeout","result":"dropped","session_epoch":7}
+test hicar::backend::unix::pairing_tests::business20_hold_env_parsing ... ok
+{"event":"business20_hold","reason":"epoch_change","result":"dropped","session_epoch":7}
+test hicar::backend::unix::hangup_and_release_clear_call_focus ... ok
+test hicar::backend::unix::audio_service_tests::another_speaker_setup_and_normal_stop_do_not_flush_call_decoder ... ok
+test hicar::backend::unix::audio_service_tests::microphone_priority_restores_speech_after_call_and_ignores_stale_stop ... ok
+test hicar::backend::unix::audio_service_tests::a_remaining_modem_owner_keeps_call_role_and_playback ... ok
+test hicar::backend::unix::pairing_tests::business20_tcp_counts_frames_across_reads_and_preserves_partial_tail ... ok
+test hicar::backend::unix::pairing_tests::business20_drops_on_failure_deadline_or_epoch_even_if_key_arrives ... ok
+test hicar::backend::unix::pairing_tests::fixed_pin_entry_can_use_the_explicit_pairing_window ... ok
+test hicar::backend::unix::pairing_tests::authentication_progress_exports_only_known_numeric_metadata ... ok
+test hicar::backend::unix::pairing_tests::pause_retry_backoff_is_bounded ... ok
+test hicar::backend::unix::pairing_tests::metadata_subscription_once_per_epoch ... ok
+test hicar::backend::unix::audio_service_tests::voip_focus_routes_normal_services_and_restores_music_without_teardown ... ok
+test hicar::backend::unix::pairing_tests::env_u64_falls_back_on_missing_or_unparsable_values ... ok
+test hicar::backend::unix::pairing_tests::business20_single_channel_and_wire_limits ... ok
+test hicar::backend::unix::pairing_tests::peer_admission_binds_one_session_peer ... ok
+test hicar::backend::unix::pairing_tests::metadata_options_default_off ... ok
+test hicar::backend::unix::pairing_tests::env_flag_defaults_on_and_only_explicit_off_values_disable_it ... ok
+test hicar::backend::unix::pairing_tests::metadata_summary_omits_private_fields ... ok
+test hicar::backend::unix::pairing_tests::pairing_diagnostics_never_export_unrecognized_private_errors ... ok
+test hicar::backend::unix::pairing_tests::log_lines_redact_macs_and_bluez_device_paths ... ok
+test hicar::backend::unix::pairing_tests::next_hint_only_for_confirmed_hichain_failure ... ok
+{"event":"last_peer_saved"}
+test hicar::backend::unix::pairing_tests::redaction_never_panics_on_truncated_or_exact_length_identifiers ... ok
+{"event":"last_peer_saved"}
+test hicar::backend::unix::discover_backlight_skips_invalid_entries_in_name_order ... ok
+test hicar::backend::unix::pairing_tests::radio_backlog_never_evicts_an_fd_carrying_event ... ok
+test hicar::dmsdp::tests::metadata_subscribe_requires_exchange ... ok
+test hicar::backend::unix::update_gate_releases_on_cancel ... ok
+{"error":"Is a directory (os error 21)","event":"last_peer_save_failed"}
+test hicar::backend::unix::pairing_tests::radio_queue_keeps_fds_and_preserves_arrival_order ... ok
+test hicar::backend::unix::pairing_tests::last_peer_is_persisted_private_and_updated_atomically ... ok
+test hicar::dmsdp::tests::metadata_sanitizes_and_bounds_utf8 ... ok
+test hicar::backend::unix::pairing_tests::legacy_business_replies_unchanged_and_op4_does_not_replace_key ... ok
+test hicar::dmsdp::tests::metadata_media_flat_and_nested ... ok
+test hicar::dmsdp::tests::private_json_escaping_and_clock_wrapping ... ok
+test hicar::dmsdp::tests::metadata_nav_fields_and_alias ... ok
+test hicar::dmsdp::tests::metadata_invalid_bodies_are_passive ... ok
+test hicar::backend::unix::pairing_tests::business20_replays_capability_before_port_request_once ... ok
+test hicar::dmsdp::tests::call_states_focus_and_malformed_notifications ... ok
+test hicar::dmsdp::tests::null_session_preserves_fragmentation_and_negotiation ... ok
+test hicar::dmsdp::native_menu_tests::sdk2_display_update_opens_menu_and_reports_resume_without_audio_teardown ... ok
+test hicar::dmsdp::tests::multi_binary_records_non_ascii_and_keepalive_headers_are_handled ... ok
+test hicar::backend::unix::pairing_tests::metadata_atomic_merge_and_reset ... ok
+test hicar::dmsdp::tests::speaker_requires_negotiation_and_valid_rtp_ports ... ok
+test hicar::dmsdp::tests::stale_close_does_not_revoke_a_new_audio_session ... ok
+test hicar::dmsdp::tests::speaker_starts_at_cseq_100_and_acks_empty_set_parameter ... ok
+test hicar::dmsdp::tests::retired_speaker_parameters_cannot_abort_the_replacement_session ... ok
+test hicar::json::tests::duplicate_nested_constant_and_poison ... ok
+test hicar::hisight::menu_tests::empty_teardown_and_lf_headers ... ok
+test hicar::dmsdp::tests::virtual_modem_and_day_night_records ... ok
+test hicar::dmsdp::tests::pre_negotiation_encrypted_frames_drop_up_to_16_and_large_frames_decode ... ok
+test hicar::le_adv::tests::adv_data_never_exceeds_31 ... ok
+test hicar::le_adv::tests::hci_filter_layout_is_kernel_struct_hci_filter ... ok
+test hicar::le_adv::tests::adv_data_matches_bluez_layout ... ok
+test hicar::json::tests::split_utf8_escaping_and_coalescing ... ok
+test hicar::json::tests::generation_uses_only_outer_version ... ok
+test hicar::dmsdp::tests::speaker_bus_advertisement_is_optional ... ok
+test hicar::json::tests::harmony_request_metadata_differs_from_accessory_response ... ok
+test hicar::le_adv::tests::command_packet_layout_matches_bluez_hci_send_cmd ... ok
+test hicar::identity::tests::python_schema_is_read_only_and_private ... ok
+test hicar::le_adv::tests::parse_event_command_complete_and_status_layout ... ok
+test hicar::json::tests::idempotent_handshake_allows_up_to_three_same_peer_before_auth ... ok
+test hicar::le_adv::tests::stop_sequence_sends_disable_and_classifies_disallowed ... ok
+test hicar::le_adv::tests::wait_command_accepts_status_then_complete_and_skips_unrelated ... ok
+test hicar::le_adv::tests::wait_command_reports_failure_status ... ok
+test hicar::le_adv::tests::start_sequence_sends_params_data_enable_in_order_and_reports_rejection ... ok
+test hicar::live::unix::decoder_pts_and_block_geometry_match_48khz_20ms ... ok
+[media] mic_test hicar::identity::tests::initializes_once_concurrently_and_preserves_existing_keys ... ok
+failed generation=9 reason=source_missing attempts=2 will_retry=true
+[media] mic_failed generation=7 reason=source_missing attempts=6 will_retry=test hicar::dmsdp::tests::microphone_and_modem_services_are_explicit_and_authenticated ... ok
+false
+test hicar::json::tests::wireless_envelope_sequence_and_peer_limits ... ok
+test hicar::live::unix::limiter_is_monotonic_and_never_wraps ... ok
+test hicar::json::tests::envelope_summary_is_payload_free ... ok
+[media] mic_failed generation=0 reason=source_missing attempts=6 will_retry=false
+[media] mic_failed generation=0 reason=source_missing attempts=6 will_retry=false
+[media] mic_failed generation=0 reason=source_missing attempts=6 will_retry=false
+[media] mic_failed generation=0 reason=source_missing attempts=6 will_retry=false
+[media] mic_failed generation=0 reason=source_missing attempts=6 will_retry=false
+[media] mic recovery limit reached (3); stopping the microphone
+test hicar::live::unix::decoder_idle_requires_five_seconds_empty_queue_and_no_full_pcm_block ... ok
+test hicar::live::unix::multitouch_partial_lift_moves_then_single_up ... ok
+{"capture_stopped":true,"event":"microphone_error","retry_ms":250}
+{"capture_stopped":true,"event":"microphone_error","retry_ms":250}
+test hicar::live::unix::microphone_burst_drops_old_complete_blocks_without_resetting_projection ... ok
+test hicar::live::unix::a_deactivation_record_that_cannot_be_queued_is_resent_after_reconnect ... ok
+[media] mic_failed generation=0 reason=source_missing attempts=6 will_retry=false
+test hicar::live::unix::playout_underflow_and_stall_do_not_burst_expired_slots ... ok
+[media] mic_failed generation=0 reason=source_missing attempts=2 will_retry=true
+test hicar::live::unix::pruning_audio_keeps_partial_record_without_disconnecting_the_source ... ok
+test hicar::live::unix::deferred_keeps_only_the_newest_record_per_kind_and_is_capped ... ok
+[media] mic_failed generation=0 reason=source_missing attempts=6 will_retry=false
+test hicar::live::unix::pcm_mixer_saturates_without_changing_sample_layout ... ok
+test hicar::live::unix::playout_clock_has_no_scheduler_drift_or_pcm_overwrite ... ok
+{"capture_stopped":true,"event":"microphone_error","retry_ms":500}
+{"capture_stopped":true,"event":"microphone_error","retry_ms":1000}
+{"capture_stopped":true,"event":"microphone_error","retry_ms":2000}
+{"capture_stopped":true,"event":"microphone_error","retry_ms":4000}
+{"capture_stopped":true,"event":"microphone_error","retry_ms":8000}
+[media] mic_streaming generation=9 reason= attempts=0 will_retry=false
+{"capture_stopped":true,"event":"microphone_error","retry_ms":8000}
+{"capture_stopped":true,"event":"microphone_error","retry_ms":8000}
+{"capture_stopped":true,"event":"microphone_error","retry_ms":8000}
+test hicar::live::unix::service_ports_and_rtp_usage_isolate_call_from_media ... ok
+test hicar::live::unix::queue_overflow_resets_the_link_and_drops_the_record ... ok
+test hicar::live::unix::session_false_tells_the_consumer_to_stop_capturing ... ok
+test hicar::live::unix::silent_navigation_preserves_unity ... ok
+test hicar::le_adv::tests::wait_command_times_out_without_matching_event ... ok
+[media] audio_consumer stage=error reason=device_busy
+test hicar::live::unix::navigation_attack_hold_and_release ... ok
+test hicar::live::unix::video_backpressure_finishes_partial_frame_before_reset_marker ... ok
+test hicar::media::native_stream_and_usage_distinguish_voip_from_navigation_and_assistant ... ok
+[media] audio_consumer stage=opened reason=ignored
+test hicar::live::unix::mic_recovery_is_bounded ... ok
+test hicar::live::unix::voip_usage_flip_expires_and_requires_call_role ... ok
+test hicar::media::tests::clock_wrap_and_input ... ok
+test hicar::live::unix::native_menu_entry_preserves_audio_and_return_requests_only_video_recovery ... ok
+test hicar::live::unix::keyframe_feedback_gap_and_stall_are_rate_limited ... ok
+test hicar::live::unix::microphone_recovery_backoff_is_bounded_and_stop_cancels_missing_encoder ... ok
+test hicar::live::unix::single_stream_playout_moves_pcm_without_copying_and_multi_stream_keeps_clock ... ok
+test hicar::media::tests::invalid_adts_and_padding ... ok
+test hicar::media::tests::extended_keys_and_touch_padding ... ok
+test hicar::native::tests::bounded_parameters_and_callback_policy ... ok
+test hicar::media::tests::video_wrap_and_extended_pes ... ok
+test hicar::radio::linux::adv_tests::bluez_pause_rejection_keeps_the_broadcast_on_and_does_not_fake_success ... ok
+test hicar::media::tests::audio_framing_strips_12b_header_and_4b_trailer ... ok
+test hicar::live::unix::consumer_mic_and_audio_feedback_updates_status ... ok
+test hicar::radio::linux::adv_tests::bluez_release_during_the_unregister_call_confirms_even_if_the_call_times_out ... ok
+test hicar::media::tests::gap_discards_orphans_until_pes_start ... ok
+test hicar::radio::linux::adv_tests::bluez_pause_timeout_is_unknown_until_the_late_release_confirms ... ok
+test hicar::radio::linux::adv_tests::bluez_call_results_are_classified_for_the_state_machine ... ok
+test hicar::radio::linux::adv_tests::bluez_release_while_resuming_does_not_report_success ... ok
+test hicar::radio::linux::adv_tests::bluez_resume_timeout_reconciles_with_already_exists_and_rejection_restores_off ... ok
+test hicar::radio::linux::adv_tests::raw_hci_path_timeout_unknown_duplicate_and_reconcile ... ok
+test hicar::radio::linux::adv_tests::pause_before_activation_is_not_started_and_shutdown_unregisters_only_when_needed ... ok
+test hicar::radio::linux::adv_tests::bluez_unexpected_release_is_off_and_recoverable_not_paused ... ok
+test hicar::media::tests::multi_bus_usage_and_reordered_frame_flags ... ok
+test hicar::media::tests::usage_bits_reorder_wrap_and_same_timestamp ... ok
+test hicar::radio::tests::control_reconnect_result_only_attaches_to_an_empty_session ... ok
+test hicar::radio::linux::reconnect_tests::channel_memory_round_trip ... ok
+test hicar::radio::linux::reconnect_tests::reconnect_cools_down_and_resets_on_success ... ok
+test hicar::radio::tests::hotspot_client_address_derivation_and_validation ... ok
+test hicar::radio::tests::business_endpoint_follows_live_control_not_saved_reconnect_hint ... ok
+test hicar::radio::tests::prepare_failure_maps_hotspot_errors_to_network_stage ... ok
+test hicar::live::unix::pruning_last_idle_decoder_stops_only_non_call_audio ... ok
+test hicar::radio::tests::ifconfig_ipv4_parse ... ok
+test hicar::native::tests::private_store_callbacks_reject_links_permissions_and_overflow ... ok
+test hicar::radio::tests::business_dial_outcome_handles_disconnect_and_duplicates ... ok
+test hicar::radio::tests::hotspot_frequency_never_replaces_a_reported_reading ... ok
+test hicar::live::unix::consumer_giving_up_makes_the_receiver_issue_a_new_generation ... ok
+test hicar::radio::tests::hotspot_frequency_fallback_parsers ... ok
+test hicar::session::er6_tests::offer_keeps_hotspot_frequency_and_validates_range ... ok
+test hicar::session::er6_tests::credentials_use_offer_frequency_not_5745 ... ok
+test hicar::radio::tests::hotspot_prefix_is_reported_only_when_ip_address_describes_the_owner ... ok
+test hicar::session::tests::authentication_failure_codes_are_static_and_do_not_echo_packets ... ok
+test hicar::radio::tests::rejects_management_interface_and_bad_addresses ... ok
+test hicar::radio::tests::reconnect_selection_needs_device_path_not_address ... ok
+test hicar::radio::tests::reconnect_hint_does_not_select_or_steal_a_pairing_window ... ok
+test hicar::radio::tests::selection_is_sticky_and_agent_cannot_claim ... ok
+test hicar::uplink::tests::encoded_audio_clock_uses_output_samples_and_wraps ... ok
+test hicar::radio::tests::transient_ble_rpa_does_not_steal_the_selected_classic_peer ... ok
+test hicar::uplink::tests::native_encoder_can_restart_without_rewinding_the_negotiated_stream ... ok
+test hicar::session::tests::negotiation_is_atomic_on_malformed_tlv ... ok
+test hicar::session::er6_tests::negotiation_uses_offer_frequency ... ok
+test hicar::session::er6_tests::probe_ack_and_channel_zero_business_request ... ok
+test hicar::user_rfcomm::security_fallback_tests::retries_medium_security_only_on_immediate_refusal_or_permission ... ok
+test hicar::radio::tests::wpa_ctrl_status_talks_dgram_protocol ... ok
+test hicar::session::tests::simultaneous_phone_business_request_preserves_passive_connection ... ok
+test hicar::session::tests::authentication_gates_credentials_and_generation_reset ... ok
+test hicar::session::tests::outgoing_nearby_rejects_unencrypted_mismatch_and_invalid_business_channel ... ok
+test hicar::user_rfcomm::tests::inbound_listener_reports_bind_failure_synchronously ... ok
+test hicar::session::tests::outgoing_nearby_handshake_and_business_endpoint_roundtrip ... ok
+test hicar::user_rfcomm::tests::mux_duplicate_dial_same_channel_is_rejected_without_second_connection ... ok
+test hicar::user_rfcomm::tests::mux_l2cap_connect_failure_preserves_errno_token_and_recovers_on_retry ... ok
+test hicar::user_rfcomm::tests::mux_dm0_and_disc0_report_mux_level_tokens ... ok
+test hicar::user_rfcomm::tests::mux_eof_reports_exact_stage ... ok
+test hicar::le_adv::tests::start_sequence_timeout_and_budget_are_bounded_inside_the_owner_wait ... ok
+test hicar::user_rfcomm::tests::mux_duplicate_dropped_before_poll_preserves_live_dlc ... ok
+test hicar::user_rfcomm::tests::mux_stale_poll_and_cancel_do_not_touch_replacement_bridge ... ok
+test hicar::user_rfcomm::tests::mux_concurrent_dials_from_threads_share_one_connection ... ok
+test hicar::user_rfcomm::tests::mux_partial_transport_write_failure_closes_bridges_and_recovers ... ok
+test hicar::wire::tests::integers_tlv_and_truncation ... ok
+test hicar::wire::tests::text_rejects_duplicates_and_truncation ... ok
+test hicar::user_rfcomm::tests::sdp_query_keeps_device_path_and_address_separate ... ok
+test hicar::user_rfcomm::tests::mux_reconnect_reuses_live_mux_and_recovers_after_peer_l2cap_eof ... ok
+[media] first touch feedback delivered x=240 y=320 action=0
+test hicar::wire::tests::framing_splits_crc_and_fail_closed ... ok
+test hicar::user_rfcomm::tests::mux_peer_dm_rejects_only_that_dlc_with_stage_specific_error ... ok
+test hicar::hisight::menu_tests::idr_queues_encrypted_pause_then_play ... ok
+test hicar::hisight::menu_tests::native_pause_and_play_preserve_the_projection_session ... ok
+test hicar::hisight::menu_tests::version_capabilities_and_source_geometry ... ok
+test hicar::live::unix::touch_feedback_switches_wire_format_and_resets ... ok
+test hicar::user_rfcomm::tests::mux_cancel_pending_dial_releases_only_that_dlc_and_keeps_control ... ok
+test hicar::user_rfcomm::tests::mux_first_connection_shares_one_l2cap_across_two_dlcs ... ok
+test hicar::user_rfcomm::tests::mux_timeout_reports_exact_stage ... ok
+
+test result: ok. 171 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s
+
+   Compiling hicar-consumer v0.1.0 (/tmp/er6-p26-work/src/consumer)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.70s
+     Running unittests src/lib.rs (/tmp/er6-p26-work/target-test/armv7-unknown-linux-gnueabihf/debug/deps/hicar_consumer-29732a321613e0ca)
+
+running 29 tests
+test mic_tests::mic_dsp_downmixes_4ch48k_to_640_byte_frames ... ok
+test mic_tests::mic_ctl_json_parses_generation_and_active ... ok
+test tests::evdev_decode_16_byte ... ok
+test tests::extended_keys_preserve_volume_passthrough ... ok
+test tests::display_feedback_layout_and_stage_filter ... ok
+test mic_tests::microphone_record_layout_matches_protocol ... ok
+test mic_tests::mic_hpf_rejects_dc_across_frames ... ok
+test diagnostic_tests::status_feedback_layout_is_kind129_json ... ok
+test mic_tests::mic_hpf_off_matches_legacy_pcm ... ok
+test mic_tests::mic_limiter_preserves_polarity_and_compresses_smoothly ... ok
+test diagnostic_tests::pulse_source_parses_actual_format ... ok
+test diagnostic_tests::aplay_errors_are_classified ... ok
+test diagnostic_tests::source_output_cid_skips_muted_blocks_and_uses_first_unmuted ... ok
+test tests::dropped_sync_releases_and_ignores_stale_events ... ok
+test mic_tests::mic_hpf_passes_one_khz ... ok
+test tests::control_records ... ok
+test tests::invalid_length_rejected ... ok
+test tests::key_mapping ... ok
+test tests::gst_bus_messages_are_classified ... ok
+test tests::key_event_action_consumes_mapped_keys_and_passes_unmapped_through ... ok
+test tests::touch_state_btn_touch_without_tracking_id ... ok
+test tests::feedback_record_layout ... ok
+test tests::touch_state_machine_slot0 ... ok
+test tests::pinch_move_and_partial_lift ... ok
+test tests::multi_touch_feedback_layout ... ok
+test tests::optional_media_keys_empty_stays_disabled_and_valid_candidates_map ... ok
+test tests::parse_config_video_audio_and_partial ... ok
+test tests::optional_media_keys_reject_invalid_conflicting_and_duplicate_values ... ok
+test tests::touch_area_normalizes ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running unittests src/main.rs (/tmp/er6-p26-work/target-test/armv7-unknown-linux-gnueabihf/debug/deps/hicar_consumer-2d1c1f2d7f00e9a0)
+
+running 17 tests
+[consumer] mic worker exit generation=7
+[consumer] mic worker exit generation=9
+test tests::default_pipelines_use_48khz_and_no_videoconvert ... ok
+test tests::mic_config_silence_window_is_independent_of_stall ... ok
+test tests::video_bus_logging_is_capped ... ok
+test log_auth_checks_only_headers ... ok
+test tests::retry_backoff_reaches_the_documented_eight_second_tier ... ok
+test tests::feedback_queue_drops_oldest_when_full_and_never_exceeds_caps ... ok
+test tests::feedback_send_is_a_noop_after_close ... ok
+test tests::dropping_a_mic_capture_stops_the_worker_and_the_child ... ok
+test tests::feedback_close_is_bounded_and_reports_writer_state ... ok
+test tests::mic_capture_marks_exhausted_only_when_the_worker_gave_up ... ok
+test tests::log_http_helpers_escape_and_tail ... ok
+[consumer] started video pid=3107 : exec sleep 30
+[consumer] started video pid=3102 : false
+[consumer] stage video_pipeline=exit status=exit status: 1
+[consumer] [video] output closed
+[consumer] [video] output closed
+test tests::audio_backlog_is_dropped_not_accumulated_when_the_pipe_is_blocked ... ok
+test tests::video_restart_is_rate_limited ... ok
+[consumer] stage video=pipeline_blocked_restart
+[consumer] [video] output closed
+[consumer] [video] output closed
+[consumer] stage video=fallback_videoconvert
+[consumer] started video pid=3112 : exec sleep 30
+test tests::log_http_bundle_contains_all_files ... ok
+test tests::video_burst_drains_on_empty_ticks_without_restart ... ok
+[consumer] [video] output closed
+[consumer] [video] output closed
+[consumer] started audio pid=3116 : false
+test tests::wedged_video_restarts_on_idle_tick_after_stall_and_cooldown ... ok
+[consumer] stage audio_pipeline=exit status=exit status: 1
+[consumer] stage audio=fallback_plain_48k
+test tests::procsink_is_lazy_ignores_unwritten_fence_and_falls_back ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+   Doc-tests hicar_consumer
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+=== SMOKE TESTS (QEMU) ===
+hellocar 0.1.0
+HelloCar 0.1.0 — Linux wireless HiCar receiver
+Usage: hellocar run --network-interface IFACE (--peer MAC | --pair SECONDS) [OPTIONS]
+       hellocar identity-init [--identity PATH] [--name NAME]
+hicar-consumer 0.1.0 — ER6 consumer for HelloCar media.sock
+Usage: hicar-consumer [--live-socket /run/hellocar/media.sock] [--record DIR]
+  --video-cmd CMD     video pipeline (default: gst-launch -m ...; keep -m and no -q)
+=== P26_ZERO_WARNINGS_ALL_VERIFIED ===
+=== CLEANUP /tmp/er6-p26-work ===
+CLEANUP_VERIFIED: /tmp/er6-p26-work absent

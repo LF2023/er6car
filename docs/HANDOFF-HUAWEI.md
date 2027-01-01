@@ -1,46 +1,67 @@
-# ER6 华为 HiCar 交接文档
+# ER6 华为 HiCar 交接
 
-更新于 **2027-01-01**，工作目录 `C:\WebDAV\ER6-AliOS`。**P1（[p1-candidate/](p1-candidate/)，215/215）与 P2-1～P2-4（[p2-candidate/](p2-candidate/)，由 Codex CLI 实现 + 我方独立复审修复，238/238 单测 + E2E 通过）均已在 PC 离线完成；`v26/`（52/52）与 `p1-candidate/`（36/36）零改动。未打包 OTA、未连接车机或手机。**
+更新于 2027-01-01。实车与离线验证见 [进度记录](PROGRESS.md)，操作边界见 [AGENTS.md](AGENTS.md)。
+下文 SHA-256 前缀依次对应 `hellocar`、`hicar-consumer`。
 
-核心交付物：[《P2 候选包说明》](p2-candidate/README.md) · [《P1 候选包说明》](p1-candidate/README.md) · [《深度技术研究报告》](HICAR-RESEARCH-REPORT.md) · [进度日志](PROGRESS.md) · [协议静态对照](OPENHC-ALIGNMENT.md)
+## 1. 实车现状
 
-## 1. 现状与基线
+- 2020 款荣威 ER6 620 智享版，车机 `192.168.3.50:4445`。
+- 日常运行 [p2.1-candidate](p2.1-candidate/)，实车哈希 `10753df0…` / `cb7ea2b2…`。
+- 手机为 Mate 30 Pro 5G，HarmonyOS `4.2.0.136`，HiCar `14.2.0.400`。
+- [v26](v26/) 保留为回滚基线，车机备份 `/data/hellocar/backups/v26-before-p1/` 禁止覆盖。
+- 自动 OTA 更新器已拆除，保持现状。
 
-- **车型与车机**：2020 款荣威 ER6 620 智享版；AliOS `1.0.0-R-20200930.1625`、`V3.1.0 (770883P)`、硬件 `2.4.7.1.5`、Linux `4.4.84` ARMv7、`960×1280` 竖屏、硬件声卡 `HERO-IIS0`（原生 `48000 Hz`）。
-- **测试手机**：
-  - 现役主力：华为 Mate 30 Pro 5G（HarmonyOS `4.2.0.136`，HiCar `14.2.0.400`），`v26` 实车投屏正常。
-  - 未来兼容对象：华为 Mate 80 Pro Max（注：`archive/HARDWARE.md` 记为 `HarmonyOS 6`，`交接.md` 记为 `HarmonyOS 7`，均对应 HiCar 15.x 纯血鸿蒙协议栈）。
-- **唯一开发与回滚基线**：`v26/`（包 `er6-hellocar-m3-v26.tar.gz`，SHA-256 `0517edc8…`，`v26/SHA256SUMS.txt` 52 项完整校验）。自动 OTA 更新器已拆除，**未经授权严禁恢复自动 OTA**。
-- **方向确认**：华为手机走 HiCar，无需 Apple MFi 认证或外接盒子；已停止 CarPlay / MFi 路线。
+### Mate 30 Pro 实车验收
 
-## 2. 本轮核心研究结论（详见主报告）
+- P2 阶段车主确认导航播报压低音乐、地图双指缩放、微信语音使用车机麦克风上行。
+- 声像游动已解决，原因是手机端汽水音乐开启了「360 环绕」。
+- 视频实测 `ducatih264decvpe ! waylandsink` 无 `videoconvert` 即进入 `PLAYING`。
+- P2.1 复核 `HERO-IIS0` 精确 48 kHz，ALSA 缓冲 160 ms、启动阈值 80 ms、周期 20 ms。
+- 连播约 77 秒，`mix_late=0`、`audio_lost=0`、`video_gaps=0`。另记 2 次 XRUN，其中 1 次在停播间隙。
 
-1. **2026-12-29 实车日志独立审计新揪出 4 个系统级根因**：
-   - 音频链路存在 **`48k/44.1k → ffmpeg -ar 44100 → ALSA plug linear-interpolation → 48000 Hz`** 双重重采样，且 ALSA 默认 `start_threshold` 高达 **`500 ms`**（放大 XRUN/延迟，见 `consumer.log:63-105`）。
-   - 主动蓝牙回连 **`sdp_failed` 共 13 次（100% 失败）**，断线后固定延迟 `10s` 恢复 BLE 广播（`hellocar.log:10-14,489-506`）。
-   - `session_epoch: 3` 断线瞬间重连收到未协商 `0xAB` 加密包直接报错崩溃（`dmsdp.rs:196`、`hellocar.log:492-496`）。
-   - 启动期 `gst-launch-1.0` 连拉 **3 次**，且 `ducatih264decvpe` 后仍串联 CPU `videoconvert`（`consumer/src/main.rs:49-53`、`consumer.log:7,25,32`）。
-2. **对前任 `OPENHC-ALIGNMENT.md` 补漏 3 项关键协议**：
-   - 多总线/HarmonyOS NEXT **`12B 头 + 载荷 + 4B LE trailerBus`** 音频尾标封装；
-   - **`module 1 / type 523` `virtualModem`** 通话路由协商（ER6 停 `bt.service` 后无原车 HFP）；
-   - **`501` 昼夜模式、`514/17/515/517` 手机元数据订阅（AES-GCM）、`546` 镜像窗口、`528/529/532` 融合桌面**。
-3. **开源生态借鉴与许可边界**：
-   - `GGBondLab/OpenHC`（`eb719c87`，GPL-3.0）与 `LinkeZhang/OpenHC`（`a781a411`，GPL-3.0）：重点借鉴协议规范、记忆 RFCOMM 通道号直连、60s 回连冷却、VoIP `usage` 抖动粘滞、导航短缓冲+`×0.3` 压低。
-   - 主动新发掘 `luanqibazao0123-bot/touareg-hicar-wired`（`0ea6baa6`，GPL-2.0）：含 Mate 80 Pro Max 与 Pura X Max（HarmonyOS `7.0.0.130 SP6`）实车验证及 20 条避坑清单。
-   - `f-io/LIVI`（`e690eac6`，GPL-3.0）：无 HiCar 协议，可借鉴 `Servo` 时钟伺服、GStreamer 停泊池 `PARKED` + `FlushStart/FlushStop`、快慢回连与 HCI `KEY_MISSING` 清键思想。
-   - `huaweicodelabs/HiCar`（`9f2d3d6c`）：手机端卡片 Demo（非车机接收端）；车机取歌名/转向优先走 `514/515/517`。
-   - **严守 MIT 隔离**：不得将 GPL/AGPL 代码、测试向量或闭源密钥资产拷入 `v26/`。
-4. **HarmonyOS 5/6/7 与 Mate 80 Pro Max 兼容性**：
-   - **完全有接入可能，且无需外接盒子与闭源 `nearbyKeys`**（他车已实证仍接受 `TLV 6=0` 明文 Nearby）。
-   - `v26` 需补齐 7 项改造（重复 `oper_type=1`、业务 20 竞态 Hold、干净室 Rust HiChain PAKE+STS 解决 `M17`/`code=17`、`4B` 尾标、`0x8E` PES & `64999` 回绕、帧长与非标 RTSP 容错、新老鸿蒙自适应共存并保留 `oper_type=4`）。
+## 2. 最新离线候选与工具
 
-## 3. 建议下一步（待车主拍板，当前未执行）
+[p2.6-candidate](p2.6-candidate/README.md) 尚未上车，哈希 `a2368efc…` / `1f3f5cd8…`。
+ARMv7 QEMU 单测 `266/266` 通过，`-D warnings` 零警告，两份产物最高依赖均为 `GLIBC_2.34`。
 
-1. **已完成（PC 离线 / QEMU ARMv7）**：[p1-candidate/](p1-candidate/)（4 项 P1）与 [p2-candidate/](p2-candidate/)（叠加 P2-1～P2-4：多总线导航平滑压低、`523`/`504`/VoIP 粘滞、`0x8E`/`64999`/主动 IDR、`his_version 1.1`/全键码/五指触控/`501` 昼夜），均为 stripped ARMv7 二进制（`GLIBC_2.34`）。
-2. **待车主确认（实车测试前）**：可先做零代码手机耳机排查音源声像；如需上车测 `p1-candidate/` 或 `p2-candidate/`，须逐项确认操作对象（仅替换 `hellocar` 与 `hicar-consumer`）、影响范围、备份（保留原 `v26` 与 `er6-hellocar-m3-v26.tar.gz`）和回滚条件（异常即换回 `v26` 并重启服务）。
-3. **后续阶段（优先调 Codex 执行）**：P2-6（干净室 Rust HiChain PAKE+STS 适配 Mate 80 Pro Max / HarmonyOS 5-7）→ P3（只读探测原车 USB Host/`cdc_ncm` 评估原生有线 HiCar）。
+| 版本 | 相对实车版的累计改动 |
+| --- | --- |
+| P2.2 | 自动发现背光节点，空闲 5 秒后允许回收残留 `<PCM`（不足 3840 B）尾包的解码器。 |
+| P2.3 | 暂存早到的业务 20 帧，认证就绪后按序回放。默认仅对 `next` 启用，增加代际与认证失败诊断。 |
+| P2.4 | 修复 `pipeline_blocked_restart` 误触发。视频队列上限 2 MiB，按 `POLLOUT` 主动排空，连续 1 秒无写入进展才判卡死。清除编译警告。 |
+| P2.5 | 被动解析手机元数据 `514/17/515/517`，主动订阅与快照默认关闭。 |
+| P2.6 | 麦克风处理零堆分配，默认约 120 Hz 高通加软限幅。蓝牙回连失败逐级冷却，最长 60 秒。 |
+
+### 仓库同步记录（车主提供）
+
+- GitHub `LF2023/er6car` · `a50bb98`
+- Gitee `lf5949/er6car` · `f0b7b29`
+- GitHub 私有库 `LF2023/er6-private` · `54f66f3`
+
+### 离线回归与有线准备
+
+- [p2.6-e2e-suite/run_p26_e2e.py](p2.6-e2e-suite/run_p26_e2e.py) 覆盖五项独立回归，见 [运行说明](p2.6-e2e-suite/README.md)。上述单测数不含 E2E。
+- [usb-wired-prep/](usb-wired-prep/README.md) 的 CDC-NCM 协议库通过 ARMv7 QEMU 单测 `15/15`，`-D warnings` 零警告。
+- 车机只读预检脚本已就绪，不写车机、不加载模块。有线投屏及 Mate 80 Pro Max 兼容性均未实测。
+
+## 3. 下次上车清单（待授权）
+
+先请车主逐项确认以下四项，确认后再执行。
+
+- [ ] 操作对象仅限替换 `hellocar`、`hicar-consumer`，另做两次 USB 只读预检。
+- [ ] 影响范围为重启 HiCar 服务，投屏及音频会短暂中断。
+- [ ] 备份须核对 v26 的 `VERSION` 和两份程序，确认完整可恢复并保留原件。
+- [ ] 回滚条件为校验失败则停止替换，上线异常则恢复 v26、重启服务并复核投屏。
+
+1. 预计 15 秒部署 `p2.6-candidate`，核对双哈希、`hellocar-daily`、`weston` 和 `/run/hellocar/media.sock`。
+2. 用 Mate 30 Pro 回归导航、缩放、微信语音与蓝牙回连，检查昼夜切换、空闲回收、视频重启及代际和元数据日志。
+3. 先空口，再插入 Mate 30 Pro，各运行一次 [Run-Er6UsbPreflight.ps1](usb-wired-prep/scripts/Run-Er6UsbPreflight.ps1)。
+   对比两份脱敏报告中的 Host/OTG 角色、`cdc_ncm` 和新增网卡。枚举成功仍需另验有线投屏。
 
 ## 4. 严格红线
 
-- 未经车主明确授权：**不改源码、不编译部署、不连车机/手机、不恢复自动 OTA、不碰 MCU/CAN/仪表、不使用未经授权认证材料、不产生付费操作**。
-- 任何日志或文档严禁写入真实 MAC、BSSID、SSID 口令、PIN、VIN、账号或设备唯一编号。
+- 默认只读。未经车主明确授权，不改源码、不编译部署、不连车机或手机、不使用未经授权的认证材料、不产生付费操作。
+- 车机写入、安装、更新或重置须单独获批。不得擅自恢复自动 OTA、启用或切换 OTA 通道。
+- 保留原厂座舱和车辆功能。禁止猜密码、盲刷、跨车型试包，禁止触碰 MCU、CAN、仪表或车辆控制程序。
+- 仅在厂家授权的 Shell 内采集系统信息。保留失败记录，避免重复七击版本号。
+- 日志标注对象和时间。日志与文档严禁写入真实 MAC、BSSID、SSID 口令、PIN、VIN、账号、凭据或设备唯一编号。

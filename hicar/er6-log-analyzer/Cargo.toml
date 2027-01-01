@@ -1,0 +1,6 @@
+[package]
+name = "er6-log-analyzer"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Offline ER6 HiCar log health analyzer"

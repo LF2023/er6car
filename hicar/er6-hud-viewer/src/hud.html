@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ER6 · 投屏信息</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080e14;color:#eff6fb;font:clamp(16px,2.3vw,32px)/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:54em;margin:auto;padding:4vmin}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:1em}
+header{padding:0 .3em 1em;letter-spacing:.08em}
+#state{color:#69e9c3}#state.warn{color:#ffcb75}
+article{display:grid;grid-template-columns:1fr 1fr;gap:3vmin}
+section{min-width:0;background:#111d28;border:1px solid #213342;border-radius:1em;padding:1.3em}
+h2,small,footer{font-size:.86em;font-weight:500;color:#aabed1;margin:0}
+h2{color:#69e9c3;letter-spacing:.12em}
+section+section h2{color:#80caff}
+h1,p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1{margin:.6em 0 .12em;font-size:1.65em}
+p{margin:0 0 1.25em;color:#bfd2e4}
+strong{display:block;color:#80caff;font-size:1.5em;margin:.48em 0}
+progress{display:block;width:100%;height:.36em;accent-color:#69e9c3;margin:2em 0 .7em}
+progress::-webkit-progress-bar{background:#304354;border-radius:1em}
+progress::-webkit-progress-value{background:#69e9c3;border-radius:1em}
+@media(max-width:620px){article{grid-template-columns:1fr}}
+</style>
+<main>
+<header><b>ER6 · 投屏信息</b><small id="state">正在连接</small></header>
+<article>
+<section>
+<h2 id="play">音乐</h2>
+<h1 id="title">等待播放</h1>
+<p id="artist">—</p>
+<progress id="bar" aria-label="播放进度" max="1" value="0"></progress>
+<footer><span id="pos">0:00</span><span id="duration">0:00</span></footer>
+</section>
+<section>
+<h2>下一路段</h2>
+<h1 id="road">等待导航</h1>
+<strong id="distance">—</strong>
+<footer><span id="left">剩余 —</span><span id="eta">到达 —</span></footer>
+</section>
+</article>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const put = (id, value) => { byId(id).textContent = value; };
+const pad = n => ('0' + n).slice(-2);
+const time = ms => Math.floor(ms / 60000) + ':' + pad(Math.floor(ms / 1000) % 60);
+const dist = m => m < 1000 ? m + ' 米' : (m / 1000).toFixed(1) + ' 公里';
+function render(data) {
+  const fresh = data && !data.stale && data.active;
+  const m = fresh && data.media;
+  const n = fresh && data.nav && data.nav.active && data.nav;
+  byId('state').className = fresh ? '' : 'warn';
+  put('state', !data ? '连接中断' : data.reason === 'missing' ? '等待投屏' :
+    data.reason ? '数据不可用' : data.stale ? '数据已过期' : fresh ? '投屏中' : '等待投屏');
+  put('play', m ? (m.playing ? '正在播放' : '已暂停') : '音乐');
+  put('title', m ? m.title || '未知曲目' : '等待播放');
+  put('artist', m ? [m.artist, m.album].filter(Boolean).join(' · ') || '未知歌手' : '—');
+  byId('bar').value = m && m.duration_ms ? Math.min(1, m.position_ms / m.duration_ms) : 0;
+  put('pos', time(m ? m.position_ms : 0));
+  put('duration', time(m ? m.duration_ms : 0));
+  put('road', n ? n.next_road || '前方道路' : '等待导航');
+  put('distance', n ? dist(n.distance_m) + '后' : '—');
+  put('left', '剩余 ' + (n ? dist(n.remaining_m) : '—'));
+  const arrival = n && new Date((data.updated_unix_s + n.remaining_s) * 1000);
+  put('eta', arrival && isFinite(arrival.getTime()) ?
+    pad(arrival.getHours()) + ':' + pad(arrival.getMinutes()) + ' 到达' : '到达 —');
+}
+function poll() {
+  const req = new XMLHttpRequest();
+  req.open('GET', '/api/metadata');
+  req.timeout = 950;
+  req.onerror = req.ontimeout = () => render(null);
+  req.onload = () => {
+    try { render(req.status === 200 ? JSON.parse(req.responseText) : null); }
+    catch (_) { render(null); }
+  };
+  req.send();
+}
+poll();
+setInterval(poll, 1000);
+</script>
+</html>

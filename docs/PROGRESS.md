@@ -2143,3 +2143,52 @@ GitHub [CAR](https://github.com/stars/LF2023/lists/car) 13 → 15，原有仓库
   - `build/hicar-consumer`：`1f3f5cd87c58e196a2c318db5026aef0a86987fe948bbda9d35c39172a28499b`
   - 校验清单：`p2.6-candidate/SHA256SUMS.txt`（36 文件）；WSL `/tmp/er6-p26-work` 已清理（`CLEANUP_VERIFIED`）。
 - **未验项（待下次上车）**：`p2.6-candidate` 实车一站式回归（涵盖 `p2.2` 背光/`<PCM` 回收、`p2.3` 代际诊断、`p2.4` 视频背压防重启、`p2.5` 元数据开关与 `p2.6` 麦克风高通/蓝牙 60s 冷却）。
+
+### 2027-01-01 17:55 USB 有线 HiCar（CDC-NCM）只读预检工具与干净室协议库（`usb-wired-prep/`）
+
+- **范围与红线**：在独立目录 [usb-wired-prep/](usb-wired-prep/) 由 **Codex CLI `gpt-6.3-astra`** 干净室 MIT 实现，经独立复审与 WSL ARMv7 QEMU 验证；未改无线 HiCar 各目录，未连车机/手机。
+- **交付物（8 文件）**：
+  - [er6-usb-preflight.sh](usb-wired-prep/scripts/er6-usb-preflight.sh)：BusyBox 兼容纯只读预检脚本（检查 USB Host/OTG、`/lib/modules` 与 `/sys/module` 的 `cdc_ncm`/`usbnet`/`dwc3` 等驱动、网口与 `dmesg`，自动丢弃含序列号行并脱敏 MAC 为 `[REDACTED_MAC]`，零写入/零 `modprobe`）。
+  - [Run-Er6UsbPreflight.ps1](usb-wired-prep/scripts/Run-Er6UsbPreflight.ps1)：Windows PowerShell 5.1 经 `4445` 拉取并保存预检报告。
+  - [usb-ncm-proto/](usb-wired-prep/usb-ncm-proto/)：零外部依赖 Rust 干净室库（`sysfs` 发现、公开 USB-IF CDC-NCM 1.0 `NTH16/NDP16` 编解码与 ZLP 填充、先监听后建链状态机 `WiredLinkMachine`）。
+  - [README.md](usb-wired-prep/README.md)：空口与插 Mate 30 Pro 两次实车预检步骤及判读边界。
+- **离线验证**：`sh -n` 通过、PowerShell 5.1 语法解析通过、`usb-ncm-proto` 在 WSL ARMv7 QEMU（`rustc 1.90.0` + `-D warnings`）零警告通过 **15/15** 单测；WSL `/tmp/er6-usb-work` 已清理（`USB_WORK_CLEANUP_OK`）。
+- **未验项（待下次上车）**：ER6 实车 USB 口 Host/OTG 角色、内核 `cdc_ncm` 实际可用性、插 Mate 30 Pro 后网卡枚举与实车 ZLP 行为。
+
+### 2027-01-01 18:00 `p2.6-e2e-suite/` 离线 E2E 回归通过 + 交接文档刷新
+
+- **新增 E2E 套件**（[p2.6-e2e-suite/](p2.6-e2e-suite/)，由 Codex CLI 实现并经 WSL ARMv7 QEMU 实跑验证，不修改冻结的 `p2.6-candidate/`）：
+  - [run_p26_e2e.py](p2.6-e2e-suite/run_p26_e2e.py) + [README.md](p2.6-e2e-suite/README.md)：WSL ARMv7 QEMU 实跑 **5/5 PASS**（`case_1_abi_and_cli_smoke` `GLIBC_2.34`、`case_2_identity_init`、`case_3_lazy_start_and_unwritten_fence`、`case_4_paced_48k_audio_exact_bytes` 192,000 B 精确校验、`case_5_video_512k_burst_no_blocked_restart` 512 KiB 突发零误重启），`/tmp/er6-p26-e2e*` 自动清理验证通过（`E2E_TMP_CLEAN`）。
+- **交接文档刷新**：[HANDOFF-HUAWEI.md](HANDOFF-HUAWEI.md)（67 行，无敏感标识、链接全有效）已同步最新实车状态（`p2.1-candidate` 在跑、`v26` 备份在位）、离线候选（`p2.6-candidate` 266/266 + E2E 5/5、`usb-wired-prep` 15/15）、GitHub/Gitee 提交号与下次上车确认清单。
+
+### 2027-01-01 18:05 独立无线 CarPlay（LIVI 路线）适配设计与 ER6 桥接骨架（`carplay-livi-prep/`）
+
+- **范围与红线**：在完全隔离目录 [carplay-livi-prep/](carplay-livi-prep/) 由 **Codex CLI `gpt-6.3-astra`** 干净室 MIT 实现，与现有 HiCar 和 GPL-3.0 `f-io/LIVI` 严格隔离；未触碰车机或任何 HiCar 目录。
+- **交付物（7 文件）**：
+  - [ER6-LIVI-ADAPTATION-DESIGN.md](carplay-livi-prep/ER6-LIVI-ADAPTATION-DESIGN.md)（87 行）：GPL-3.0/MIT 进程隔离、ER6 硬件复用映射（`960×1280`、`ducatih264decvpe`、`HERO-IIS0` 48kHz、`GLIBC_2.34`）、HiCar/CarPlay 互斥共存与 iOS 认证/LIVI 依赖阻塞清单。
+  - [er6-carplay-bridge/](carplay-livi-prep/er6-carplay-bridge/)：`#![forbid(unsafe_code)]`、零外部依赖 Rust 桥接库（`display` 竖屏/黑边坐标映射、`audio` 48kHz 多角色平滑压低+软限幅、`coexist` 硬件互斥与原厂恢复守护）。
+  - [README.md](carplay-livi-prep/README.md)：概览与离线 ARMv7 测试命令。
+- **离线验证**：`er6-carplay-bridge` 在 WSL ARMv7 QEMU（`rustc 1.90.0` + `-D warnings`）零警告通过 **13/13** 单测；WSL `/tmp/er6-carplay-work` 已清理（`CARPLAY_WORK_CLEANUP_OK`）。
+- **未验项**：LIVI 上游 ARMv7 交叉编译依赖评估、iOS 真机认证接受度及实车双栈切换验证。
+
+### 2027-01-01 19:04 ER6 一键安全运维工具箱（`er6-ops/`，离线回环自测 6/6 通过）
+
+- **交付物**（独立目录 [er6-ops/](er6-ops/)，由 Codex CLI 实现，6 文件）：
+  - [Invoke-Er6Shell.ps1](er6-ops/Invoke-Er6Shell.ps1)（`4445` 稳定收发封装，不提前 `Shutdown(Send)`、`__END__` 哨兵）、[Get-Er6Status.ps1](er6-ops/Get-Er6Status.ps1)（只读状态/日志/背光/混音器采集并脱敏 MAC/VIN/序列号）、[Deploy-Er6Candidate.ps1](er6-ops/Deploy-Er6Candidate.ps1)（默认 Dry-Run，`-ConfirmApply` 才执行双端 SHA-256 校验+原子锁+异常自动回滚 `v26`+`finally` 清理路由/本机暂存）、[Restore-Er6V26.ps1](er6-ops/Restore-Er6V26.ps1)（默认 Dry-Run，`-ConfirmRestore` 才恢复）、[Test-Er6OpsOffline.ps1](er6-ops/Test-Er6OpsOffline.ps1)、[README.md](er6-ops/README.md)。
+- **离线验证**：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File er6-ops\Test-Er6OpsOffline.ps1` **6/6 PASS**（`syntax`、`normal`、`timeout`、`eof`、`status` 脱敏、`dry-run gates`）；`Deploy-Er6Candidate.ps1 -CandidateDir p2.6-candidate` Dry-Run 实测输出准确双哈希且无外连，无临时目录残留。
+- **未验项**：实车 `192.168.3.50:4445` 与路由 `192.168.3.250` 实网调用。
+
+### 2027-01-01 19:13 轻量元数据 HUD 状态服务（`er6-hud-viewer/`，15/15 零警告）
+
+- **交付物**（独立目录 [er6-hud-viewer/](er6-hud-viewer/)，由 Codex CLI 干净室 MIT 实现，`#![forbid(unsafe_code)]`，零外部依赖）：
+  - `src/{lib.rs,main.rs,hud.html}`、`tests/http.rs`、[README.md](er6-hud-viewer/README.md)：对接 `p2.6-candidate` 的 `HELLOCAR_METADATA_PATH` 原子快照，提供 `--once` 终端速览与只读 HTTP 服务（默认 `127.0.0.1:18080`，`/healthz`、`/api/metadata` 与 100% 离线暗色车载 HUD 页面 `/`）。
+- **离线验证（WSL ARMv7 QEMU，`rustc 1.90.0` + `v26` Debian 12 `sysroot` + `-D warnings`）**：
+  - Release 与测试均零警告通过 **15/15**（9 项单元 + 6 项 HTTP 回环集成）；产物 `er6-hud-viewer/build/er6-hud-viewer`（392 KB stripped ARMv7 PIE，最高依赖 **`GLIBC_2.34`**，SHA-256 `18626bad287de53cf1880da2df1e6b73391e8f66260cebe174ddb7d656b91a22`）；QEMU `--version` / `--once` 冒烟通过，WSL `/tmp/er6-hud-work` 已清理（`HUD_WORK_CLEANUP_OK`）。
+- **未验项**：搭配 `p2.6-candidate` 实车元数据快照联调。
+
+### 2027-01-01 19:18 ER6 实车日志健康体检工具（`er6-log-analyzer/`，14/14 零警告）
+
+- **交付物**（独立目录 [er6-log-analyzer/](er6-log-analyzer/)，由 Codex CLI 干净室 MIT 实现，`#![forbid(unsafe_code)]`，零外部依赖）：
+  - `src/{lib.rs,main.rs}`、[README.md](er6-log-analyzer/README.md)：一键解析 `consumer.log`/`hellocar.log`/`audio.log`（流式读取防 OOM），区分播歌中 XRUN（`<500ms`）与停播间隙（`>=500ms`），汇总 `mix_late`/`audio_streams`/`pipeline_blocked_restart`/`sdp_failed`/`peer_generation`/`business20_hold`/`phone_metadata`/混音器状态，内置 MAC/VIN 隐私检测告警且绝不回显原值，支持文本与 `--json` 输出。
+- **离线验证（WSL ARMv7 QEMU，`rustc 1.90.0` + `v26` Debian 12 `sysroot` + `-D warnings`）**：
+  - Release 与测试均零警告通过 **14/14**；产物 `er6-log-analyzer/build/er6-log-analyzer`（stripped ARMv7 PIE，最高依赖 **`GLIBC_2.34`**，SHA-256 `90fd6ef031a062291ae88b4501a6ad71d8c84dfc839ef421fc97dac15111f912`）；空/缺文件目录优雅返回 `WARN`；WSL `/tmp/er6-log-work` 已清理（`LOG_WORK_CLEANUP_OK`）。

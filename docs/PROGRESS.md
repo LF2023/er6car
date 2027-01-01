@@ -2074,3 +2074,72 @@ GitHub [CAR](https://github.com/stars/LF2023/lists/car) 13 → 15，原有仓库
   - 稳定性显著提升：连续播放 `pcm_blocks=3865`（约 77 s）、`video_frames=1878` 期间 **`mix_late=0`**（较 P2 的 `mix_late=3~7` 归零）、`audio_lost=0`、`audio_duplicates=0`、`video_gaps=0`、`rejected=0`；`XRUN_COUNT=2`（其中 1 次为 3128.6 ms 停播间隙，仅 1 次 10.6 ms 短暂欠载）。
   - 观察项：后台仍见 3 个 `ffmpeg`（`audio_streams=3`，CPU 均为 `00:00:00`），推测为解码器尾包 `< 3840 B` 不足一块未达 `pcm.is_empty()` 回收条件，但不影响 `mix_late=0`；如需后续彻底清零可改用 `last_active` 判断并允许丢弃残余尾包。
   - 车主实车当前保留 `p2.1-candidate` 日常使用，`/data/hellocar/backups/v26-before-p1/` 完整保留。
+
+### 2027-01-01 14:40 `p2.2-candidate` 离线就绪（背光自动发现 + `<3840 B` 尾包解码器回收）
+
+- **改动范围**（新建 [p2.2-candidate/](p2.2-candidate/)，`v26/`、`p1-candidate/`、`p2-candidate/`、`p2.1-candidate/` 均保持冻结；由 **Codex CLI `gpt-6.3-astra`** 仅改 2 个文件并经独立 diff 复审）：
+  - `receiver/src/hicar/backend.rs`：`DayNightTracker` 提取 `read_backlight_ratio()` 与 `discover_backlight_in()`，未显式设置 `HELLOCAR_BACKLIGHT_PATH` 时自动按名称排序扫描 `/sys/class/backlight/*/brightness`（跳过缺失/`max_brightness=0`/非数字项，失败再退回本地时间）；新增发现/比例/滞回边界单测。
+  - `receiver/src/hicar/live.rs`：`Decoder::is_idle_at()` 由 `self.pcm.is_empty()` 放宽为 `self.pcm.len() < PCM`（允许 5 秒后回收 `<3840 B` 残余尾包解码器），同步更新 5 态边界单测。
+- **离线验证（WSL ARMv7 QEMU，`rustc 1.90.0` + `v26` Debian 12 `sysroot` 链接脚本）**：
+  - 全量单测 **241 passed; 0 failed; 0 ignored**（`hicar-rfcomm` 49、`hellocar` lib 152、`hicar-consumer` lib 25 + bin 15）。
+  - stripped ARMv7 PIE 最高依赖均为 **`GLIBC_2.34`**，QEMU `--version`/`--help` 冒烟通过。
+  - `build/hellocar`：`a190b035c3e507c1b2e2d3ed2af246c7831cf421f544f23eb7dba0b60e177809`
+  - `build/hicar-consumer`：`737553789d4c4366e25aea3652e33f54640371353e957db3bb39d22ea65f516d`
+  - 校验清单：`p2.2-candidate/SHA256SUMS.txt`（36 文件）；WSL `/tmp/er6-p22-work` 已清理（`CLEANUP_VERIFIED`）。
+- **未验项（待下次上车）**：ER6 实车 `/sys/class/backlight/` 节点路径与开大灯深浅色自动切换（P2-4）、空闲解码器彻底回收至 `audio_streams=1`。
+
+### 2027-01-01 17:17 `p2.3-candidate` 离线就绪（鸿蒙 5/6/7 阶段 A1：业务 20 竞态 Hold + 代际诊断）
+
+- **改动范围**（新建 [p2.3-candidate/](p2.3-candidate/)，`v26/`、`p1-candidate/`、`p2-candidate/`、`p2.1-candidate/`、`p2.2-candidate/` 均保持冻结；由 **Codex CLI `gpt-6.3-astra`** 干净室 MIT 实现，经独立 diff 复审并要求补齐 `HELLOCAR_BUSINESS20_HOLD` 门控确保老机型零行为变化，共改 3 个文件）：
+  - `receiver/src/hicar/backend.rs`：新增 `Business20Hold` / `HoldSlot`（单通道、16 帧、64 KiB、25 s 超时，认证前暂存早到业务 20 并在密钥就绪后按原序回放，失败/超时/换代丢弃并打脱敏事件）及 `Business20HoldMode`（`HELLOCAR_BUSINESS20_HOLD=auto|on|off`，默认 `auto` 仅对 `next` 代际生效，保证 Mate 30 Pro `legacy` 路径与原版逐字节一致）；新增 `peer_generation` 与 `next` 认证失败诊断提示 `auth_next_gen_hint`。
+  - `receiver/src/hicar/json.rs`：新增 `peer_generation()` 防御性解析外层 `oper_type=1` `version`（`14.x→legacy`、`15.x+→next`、其他/缺失→`unknown`）。
+  - `receiver/src/hicar/wire.rs`：暴露 `Decoder::take()` 供暂存阶段复用帧计数校验。
+- **离线验证（WSL ARMv7 QEMU，`rustc 1.90.0` + `v26` Debian 12 `sysroot` 链接脚本）**：
+  - 全量单测 **250 passed; 0 failed; 0 ignored**（`hicar-rfcomm` 49、`hellocar` lib 161、`hicar-consumer` lib 25 + bin 15；较 `p2.2` 新增 9 项回归单测）。
+  - stripped ARMv7 PIE 最高依赖均为 **`GLIBC_2.34`**，QEMU `--version`/`--help` 冒烟通过。
+  - `build/hellocar`：`1806fcf60448ccd0c93ea86b04959bcd51964fe2a128ee63adca3b36b7024d10`
+  - `build/hicar-consumer`：`7606753716cefe2c5bf9018780f497e43eedc8b4d3331f29244c511b25edaf96`
+  - 校验清单：`p2.3-candidate/SHA256SUMS.txt`（36 文件）；WSL `/tmp/er6-p23-work` 已清理（`CLEANUP_VERIFIED`）。
+- **未验项**：Mate 30 Pro 实车回归、Mate 80 Pro Max（HarmonyOS 6/7）真机握手与 `code=17` 日志确认；干净室 Rust HiChain PAKE+STS 暂缓至拿到真机日志后再定。
+
+### 2027-01-01 17:24 `p2.4-candidate` 离线就绪（视频 `pipeline_blocked_restart` 根因修复 + 三 crate 零警告）
+
+- **改动范围**（新建 [p2.4-candidate/](p2.4-candidate/)，`v26/`～`p2.3-candidate/` 均保持冻结；由 **Codex CLI `gpt-6.3-astra`** 实现并经独立 diff 复审）：
+  - **视频背压根因修复**（`consumer/src/main.rs`）：原 `VIDEO_PENDING_LIMIT` 仅 `256 KiB` 且仅在下次视频包到达时才重试写入，单帧大 IDR（最大可达 `512 KiB`）即可触发 `pipeline_blocked_restart` 杀掉 `gst-launch`。现改为 `2 MiB` 硬上限（追加前校验并锁存溢出防 H.264 断流）+ `1s` 无写入进展才判卡死 + 每轮循环与 `POLLOUT` 主动排空，保留 `2s` 重启节流；新增突发排空、真卡死重启、硬上限与冷却回归单测。
+  - **零警告清理**（`sdp.rs`、`radio.rs`、`backend.rs`、`user_rfcomm.rs`、`consumer/src/main.rs`）：共清理 14 处 release/test 编译警告，未引入全局 `#[allow]`。
+  - **文档刷新**：更新 [p2.4-candidate/README.md](p2.4-candidate/README.md) 累计变更与验证记录。
+- **离线验证（WSL ARMv7 QEMU，`rustc 1.90.0` + `v26` Debian 12 `sysroot` + `-D warnings`）**：
+  - Release 与全量单测均在 **`-D warnings`** 下零警告通过，**252 passed; 0 failed; 0 ignored**（`hicar-rfcomm` 49、`hellocar` lib 161、`hicar-consumer` lib 25 + bin 17）。
+  - stripped ARMv7 PIE 最高依赖均为 **`GLIBC_2.34`**，QEMU `--version`/`--help` 冒烟通过。
+  - `build/hellocar`：`24f9a6ca6f6f645ccbb1f81c4e63dc7e609b4f30f969b68df1a18af989031b66`
+  - `build/hicar-consumer`：`4aa29f8ea68f5893068886de4591b0e24948197e526008dbacaa177a15bfa2cc`
+  - 校验清单：`p2.4-candidate/SHA256SUMS.txt`（36 文件）；WSL `/tmp/er6-p24-work` 已清理（`CLEANUP_VERIFIED`）。
+- **未验项（待下次上车）**：ER6 实车地图缩放/大 IDR 场景下 `pipeline_blocked_restart` 归零验证、背光深浅色与 `audio_streams=1` 复核。
+
+### 2027-01-01 17:36 `p2.5-candidate` 离线就绪（Task C：手机元数据通道 `514/17/515/517` + 261/261 零警告）
+
+- **改动范围**（新建 [p2.5-candidate/](p2.5-candidate/)，`v26/`～`p2.4-candidate/` 均保持冻结；由 **Codex CLI `gpt-6.3-astra`** 干净室 MIT 实现并经独立 diff 复审）：
+  - `dmsdp.rs`：被动安全解析模块 1 的 `514/17/515/517`（空包/畸形/加密正文不拆会话、每批上限 64 条元数据事件、UTF-8 脱控并截断至 128 字符），新增 `send_metadata_subscribe()`（须 `negotiated && device_exchanged`）。
+  - `backend.rs` + `session.rs`：新增默认关闭的 `HELLOCAR_METADATA_SUBSCRIBE`（每代最多发 1 次 `514`）与 `HELLOCAR_METADATA_PATH`（`O_CREAT|O_EXCL` `0600` 原子快照，停投屏/退出自动清理，stdout 日志仅输出不含正文内容的摘要事件）。
+  - 文档：更新 [p2.5-candidate/README.md](p2.5-candidate/README.md)。
+- **离线验证（WSL ARMv7 QEMU，`rustc 1.90.0` + `v26` Debian 12 `sysroot` + `-D warnings`）**：
+  - 全量 3 crate 在 **`-D warnings`** 下零警告通过，**261 passed; 0 failed; 0 ignored**（`hicar-rfcomm` 49、`hellocar` lib 170、`hicar-consumer` lib 25 + bin 17；较 `p2.4` 新增 9 项单测）。
+  - stripped ARMv7 PIE 最高依赖均为 **`GLIBC_2.34`**，QEMU `--version`/`--help` 冒烟通过。
+  - `build/hellocar`：`864842ab38048fad6b12770683d2c73e00a8a4c7303adca0fe51413ea4076413`
+  - `build/hicar-consumer`：`02fde8603dde8b444f79a0f13831b03034b130aad8c301270c1d1132e4242417`
+  - 校验清单：`p2.5-candidate/SHA256SUMS.txt`（36 文件）；WSL `/tmp/er6-p25-work` 已清理（`CLEANUP_VERIFIED`）。
+- **未验项（待下次上车）**：实车回归验证 `p2.5-candidate`（含 `p2.2` 背光/`<PCM` 回收、`p2.3` 代际诊断、`p2.4` 视频背压与 `p2.5` 元数据开关）。
+
+### 2027-01-01 17:47 `p2.6-candidate` 离线就绪（麦克风 120 Hz 高通+软限幅 + 蓝牙回连 60s 冷却）
+
+- **改动范围**（新建 [p2.6-candidate/](p2.6-candidate/)，`v26/`～`p2.5-candidate/` 均保持冻结；由 **Codex CLI `gpt-6.3-astra`** 干净室 MIT 实现并经独立 diff 复审）：
+  - `consumer/src/{lib.rs,main.rs}`：`MicDsp` 改为零堆分配固定缓冲区（`[u8;8]`/`[f32;320]`/`[u8;640]`），新增默认开启的 `HELLOCAR_MIC_HPF`（16 kHz 下 `α=0.955` ~120 Hz 一阶高通 + `28000` 起始软限幅，`0/false/off/no` 可回退原 80 Hz/24000 路径），补 4 项 DSP 回归单测。
+  - `receiver/src/hicar/radio.rs`：新增 `ReconnectBackoff` 失败计数冷却阶梯 **`1→1→3→5→8→15→30→60s`**（上限 60 s，成功接入/接受配对/投屏结束立即清零，保留 300 ms 缓存直拨回退），补冷却与清零单测。
+  - 文档：更新 [p2.6-candidate/README.md](p2.6-candidate/README.md)。
+- **离线验证（WSL ARMv7 QEMU，`rustc 1.90.0` + `v26` Debian 12 `sysroot` + `-D warnings`）**：
+  - 全量 3 crate 在 **`-D warnings`** 下零警告通过，**266 passed; 0 failed; 0 ignored**（`hicar-rfcomm` 49、`hellocar` lib 171、`hicar-consumer` lib 29 + bin 17；较 `p2.5` 新增 5 项单测）。
+  - stripped ARMv7 PIE 最高依赖均为 **`GLIBC_2.34`**，QEMU `--version`/`--help` 冒烟通过。
+  - `build/hellocar`：`a2368efce616cabddf34e828987d1a31c9e440d94036d3a5e344d067da52e430`
+  - `build/hicar-consumer`：`1f3f5cd87c58e196a2c318db5026aef0a86987fe948bbda9d35c39172a28499b`
+  - 校验清单：`p2.6-candidate/SHA256SUMS.txt`（36 文件）；WSL `/tmp/er6-p26-work` 已清理（`CLEANUP_VERIFIED`）。
+- **未验项（待下次上车）**：`p2.6-candidate` 实车一站式回归（涵盖 `p2.2` 背光/`<PCM` 回收、`p2.3` 代际诊断、`p2.4` 视频背压防重启、`p2.5` 元数据开关与 `p2.6` 麦克风高通/蓝牙 60s 冷却）。

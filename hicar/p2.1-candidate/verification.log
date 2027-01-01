@@ -1,0 +1,148 @@
+=== EXTRACT SYSROOT & LIB ===
+SYSROOT=/tmp/er6-p21-work/v26/er6-hellocar-m3/files/sysroot LIBDIR=/tmp/er6-p21-work/v26/er6-hellocar-m3/files/lib
+=== COPY P2.1 SOURCES ===
+=== TOOLCHAIN ===
+rustc 1.90.0 (1159e78c4 2025-09-14)
+cargo 1.90.0 (840b83a10 2025-07-30)
+=== BUILD RELEASE BINARIES (GLIBC_2.34 sysroot) ===
+   Compiling proc-macro2 v1.0.103
+   Compiling quote v1.0.41
+   Compiling unicode-ident v1.0.20
+   Compiling serde_core v1.0.228
+   Compiling libc v0.2.177
+   Compiling serde_json v1.0.145
+   Compiling serde v1.0.228
+   Compiling itoa v1.0.15
+   Compiling memchr v2.7.6
+   Compiling cfg-if v1.0.4
+   Compiling ryu v1.0.20
+   Compiling hicar-rfcomm v0.1.0 (/tmp/er6-p21-work/src/receiver/hicar-rfcomm)
+   Compiling libloading v0.8.9
+warning: function `service_attribute_request` is never used
+   --> hicar-rfcomm/src/sdp.rs:383:4
+    |
+383 | fn service_attribute_request(tid: u16, handle: u32, max: u16, ranges: &[(u16, u16)]) -> Vec<u8> {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+   Compiling syn v2.0.108
+warning: `hicar-rfcomm` (lib) generated 1 warning
+   Compiling serde_derive v1.0.228
+   Compiling hellocar v0.1.0 (/tmp/er6-p21-work/src/receiver)
+warning: unused import: `TcpStream`
+  --> src/hicar/backend.rs:34:98
+   |
+34 | use std::{collections::{BTreeMap,VecDeque},io::{Read,Write,ErrorKind},net::{Ipv4Addr,TcpListener,TcpStream},
+   |                                                                                                  ^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` on by default
+
+warning: variable does not need to be mutable
+    --> src/hicar/radio.rs:1142:9
+     |
+1142 |     let mut ipc=Ipc::new(fd)?;unsafe{libc::signal(libc::SIGTERM,libc::SIG_IGN);}
+     |         ----^^^
+     |         |
+     |         help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` on by default
+
+warning: function `rfcomm_channel` is never used
+  --> src/hicar/radio.rs:43:4
+   |
+43 | fn rfcomm_channel(sdp:&[u8])->Result<u16>{
+   |    ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` on by default
+
+warning: method `nm` is never used
+   --> src/hicar/radio.rs:754:8
+    |
+751 | impl Radio{
+    | ---------- method in this implementation
+...
+754 |     fn nm(&mut self,p:&str,i:&str,m:&str,a:Vec<Arg>)->Result<Vec<Arg>>{self.call("org.freedesktop.NetworkManager",p,i,m,a,Duration::from_...
+    |        ^^
+
+warning: function `enqueue_radio_event` is never used
+   --> src/hicar/backend.rs:425:4
+    |
+425 | fn enqueue_radio_event(pending:&mut VecDeque<Packet>,packet:Packet,limit:usize)->std::result::Result<(),Packet>{
+    |    ^^^^^^^^^^^^^^^^^^^
+
+warning: field `offer` is never read
+   --> src/hicar/backend.rs:575:5
+    |
+574 | struct Owner{last_keyframe_request:u64,last_idr_sent:Option<Instant>,config:Config,radio:Radio,worker:Rpc,media:Option<Rpc>,channels:Vec<...
+    |        ----- field in this struct
+575 |     offer:Value,address:String,own:String,local:Ipv4Addr,peer_ip:Ipv4Addr,base:u16,auth:Option<u64>,authenticated:bool,key:Vec<u8>,epoch:...
+    |     ^^^^^
+
+warning: `hellocar` (lib) generated 6 warnings (run `cargo fix --lib -p hellocar` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 26.40s
+   Compiling libc v0.2.177
+   Compiling hicar-consumer v0.1.0 (/tmp/er6-p21-work/src/consumer)
+warning: variable does not need to be mutable
+   --> src/main.rs:145:13
+    |
+145 |         let mut val = |i: &mut usize| -> Result<String, String> {
+    |             ----^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` on by default
+
+warning: variable does not need to be mutable
+   --> src/main.rs:311:19
+    |
+311 |         if let Ok(mut q) = self.queue.lock() {
+    |                   ----^
+    |                   |
+    |                   help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/main.rs:1406:13
+     |
+1406 |         let mut handle = |line: &mut Vec<u8>, last: &mut Option<GstStage>, logged: &mut u32, fb: &Arc<Feedback>| {
+     |             ----^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: `hicar-consumer` (bin "hicar-consumer") generated 3 warnings (run `cargo fix --bin "hicar-consumer"` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 3.79s
+=== ABI & BINARY CHECK ===
+/tmp/er6-p21-work/target/armv7-unknown-linux-gnueabihf/release/hellocar: ELF 32-bit LSB pie executable, ARM, EABI5 version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-armhf.so.3, BuildID[sha1]=2af2d6f1810dcf20257a96e53dbaf349dbb90ce3, for GNU/Linux 3.2.0, stripped
+/tmp/er6-p21-work/target/armv7-unknown-linux-gnueabihf/release/hicar-consumer: ELF 32-bit LSB pie executable, ARM, EABI5 version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-armhf.so.3, BuildID[sha1]=5d9a03cdc42320329b4f24ab8f03d0bae17de84b, for GNU/Linux 3.2.0, stripped
+hellocar max GLIBC: GLIBC_2.34
+hicar-consumer max GLIBC: GLIBC_2.34
+ 0x00000001 (NEEDED)                     Shared library: [libgcc_s.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [libgcc_s.so.1]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.6]
+ 0x00000001 (NEEDED)                     Shared library: [ld-linux-armhf.so.3]
+total 2.2M
+-rwxrwxrwx 1 root root 1.5M Jan  1 14:21 hellocar
+-rwxrwxrwx 1 root root 680K Jan  1 14:21 hicar-consumer
+10753df0b39874d9de53c821f934520397895508ed8d6a6d19f54d0bdeacb472  /mnt/c/WebDAV/ER6-AliOS/p2.1-candidate/build/hellocar
+cb7ea2b24eb371520d50d22e79d7ca9911c8bb883a92df9b84aa2a816a09b9a8  /mnt/c/WebDAV/ER6-AliOS/p2.1-candidate/build/hicar-consumer
+=== TEST 1: hicar-rfcomm (Debian 12 ld-linux) ===
+   Compiling hicar-rfcomm v0.1.0 (/tmp/er6-p21-work/src/receiver/hicar-rfcomm)
+warning: function `service_attribute_request` is never used
+   --> src/sdp.rs:383:4
+    |
+383 | fn service_attribute_request(tid: u16, handle: u32, max: u16, ranges: &[(u16, u16)]) -> Vec<u8> {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: `hicar-rfcomm` (lib) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.50s
+     Running unittests src/lib.rs (/tmp/er6-p21-work/target/armv7-unknown-linux-gnueabihf/debug/deps/hicar_rfcomm-a71b294c4fe55765)
+error: test failed, to rerun pass `--lib`
+
+Caused by:
+  process didn't exit successfully: `qemu-arm-static /tmp/er6-p21-work/v26/er6-hellocar-m3/files/sysroot/ld-linux-armhf.so.3 --library-path '/tmp/er6-p21-work/v26/er6-hellocar-m3/files/sysroot:/tmp/er6-p21-work/v26/er6-hellocar-m3/files/lib' /tmp/er6-p21-work/target/armv7-unknown-linux-gnueabihf/debug/deps/hicar_rfcomm-a71b294c4fe55765` (exit status: 1)
+note: test exited abnormally; to see the full output pass --nocapture to the harness.
+=== CLEANUP /tmp/er6-p21-work ===
+CLEANUP_VERIFIED: /tmp/er6-p21-work absent

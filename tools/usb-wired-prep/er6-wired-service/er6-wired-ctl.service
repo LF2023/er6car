@@ -1,0 +1,12 @@
+[Unit]
+Description=ER6 Native USB Wired HiCar Hotplug Controller
+After=hellocar-daily.service
+Wants=hellocar-daily.service
+
+[Service]
+Type=simple
+ExecStart=/data/hellocar/sysroot/ld-linux-armhf.so.3 --library-path /data/hellocar/sysroot /data/hellocar/er6-usb-wired-ctl --watch --apply --interval-ms 1000 --ncm-wait-secs 15
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/data/hellocar/logs/wired-ctl.log
+StandardError=append:/data/hellocar/logs/wired-ctl.log

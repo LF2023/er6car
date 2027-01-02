@@ -1,0 +1,6 @@
+[package]
+name = "er6-carplay-session"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Offline ER6 projection session policy and simulation"

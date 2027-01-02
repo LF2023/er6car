@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ER6 工程手册 · AliOS</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="logo">ER6</div><strong>工程手册</strong><span class="sub">AliOS / HiCar / CarPlay</span>
+<span class="live">离线模式</span><button id="theme" aria-label="切换明暗主题">◐</button>
+</div></header>
+<main class="wrap">
+<nav role="tablist" aria-label="手册章节">
+<button role="tab" aria-selected="true" aria-controls="architecture">架构总览</button>
+<button role="tab" aria-selected="false" aria-controls="matrix">双机实车矩阵</button>
+<button role="tab" aria-selected="false" aria-controls="usb">有线 USB 解析器</button>
+<button role="tab" aria-selected="false" aria-controls="rollback">工具链与回滚手册</button>
+</nav>
+<section role="tabpanel" id="architecture">
+<div class="hero">
+<div class="intro"><small>PLATFORM &nbsp; / &nbsp; 2020</small><h1>荣威 ER6</h1><p>620 智享版 · AliOS 车机平台</p>
+<div class="versions"><div>冻结基线<b>v26</b></div><div>现网版本<b>p2.8-candidate</b></div></div></div>
+<svg viewBox="0 0 620 260" aria-label="ER6 轿车侧视示意图" role="img">
+<defs>
+<linearGradient id="paint" x2="0" y2="1"><stop stop-color="#aaf5ec"/><stop offset=".47" stop-color="#448992"/><stop offset=".55" stop-color="#235564"/><stop offset=".91" stop-color="#0b2738"/><stop offset="1" stop-color="#49818b"/></linearGradient>
+<g id="wheel"><circle r="42" fill="#09131e" stroke="#59828d"/><circle r="31" fill="#142b38" stroke="#90b9c0" stroke-width="2"/>
+<path id="spoke" d="M-5 -6L-10 -28L-2 -29L4 -7Z" fill="#89afb4"/>
+<use href="#spoke" transform="rotate(36)"/><use href="#spoke" transform="rotate(72)"/><use href="#spoke" transform="rotate(108)"/><use href="#spoke" transform="rotate(144)"/><use href="#spoke" transform="rotate(180)"/><use href="#spoke" transform="rotate(216)"/><use href="#spoke" transform="rotate(252)"/><use href="#spoke" transform="rotate(288)"/><use href="#spoke" transform="rotate(324)"/>
+<circle r="8" fill="#24404d" stroke="#bddbdc"/></g></defs>
+<g stroke="#549098" stroke-dasharray="4 6" opacity=".65"><path d="M12 211H610M151 33V232M479 33V232M12 52H610"/></g>
+<path fill="url(#paint)" stroke="#96e8e2" stroke-width="2" d="M34 177L38 140Q46 124 84 115L177 98Q250 51 306 51Q380 47 413 63L513 103L573 108L566 118L573 154L565 172L528 180Q525 124 479 124Q430 125 430 183L201 185Q199 125 151 125Q101 125 101 184L40 183Z"/>
+<path fill="#102b3c" stroke="#9dced1" d="M192 99Q255 57 310 57L319 57L311 99ZM331 57Q385 56 407 68L471 96L329 99Z"/>
+<path fill="none" stroke="#102e40" d="M211 102L204 135L218 174H397L437 116L429 99M320 99L318 174M413 72L429 97"/>
+<path fill="none" stroke="#bbf6ec" d="M89 121L420 114L553 107M224 166L405 155M279 121h19M392 119h19"/>
+<path fill="#ecfffe" d="M43 139L103 126L84 139Z"/><path fill="#ff9479" d="M514 114L568 112L563 124Z"/>
+<use href="#wheel" x="151" y="168"/><use href="#wheel" x="479" y="168"/>
+<path stroke="#64dacc" d="M151 228h328M151 224v8M479 224v8"/>
+</svg></div>
+<h2>平台边界</h2><div class="cards" id="cards"></div>
+</section>
+<section role="tabpanel" id="matrix" hidden>
+<small>02 / COMPATIBILITY</small><h1>双机实车矩阵</h1><p>按项目提供的实车记录整理。本页未连接车辆，切换与拦截为双机共同验证项。</p>
+<div class="box scroll"><table id="phones"></table></div>
+</section>
+<section role="tabpanel" id="usb" hidden>
+<small>03 / HWNEARBY</small><h1>有线 USB · 99 字节解析器</h1>
+<div class="setup"><code>bmRequestType 0x40</code><code>bRequest 0x34</code><code>wValue=0x0000</code><code>wIndex=0x00A0</code></div>
+<p id="notice">占位示例 · 已知 16 B HiCarNearbyHead + 8 个 TLV。头内字段、TLV 编码及各值长度待协议定义核验。示例按单字节 T、单字节 L 和合成数据演示。</p>
+<div class="inspector"><div class="box"><div class="line"><b>字节视图</b><code>99 B · LE</code></div><div id="hex"></div></div>
+<div class="box"><div id="detail" aria-live="polite"></div><div id="fields"></div>
+<p>标识计算规则</p><code>DeviceID = SHA-256(model_hex + bt_mac)</code><p>按顺序拼接后取摘要。示例不绑定具体标签，也不采集设备信息。</p></div></div>
+<h2>有线连接时序</h2><div class="flow" id="flow"></div>
+</section>
+<section role="tabpanel" id="rollback" hidden>
+<small>04 / OPERATIONS</small><h1>工具链与回滚手册</h1>
+<p>仅供离线查阅。具体参数以已安装版本的帮助为准。</p>
+<div class="columns"><div id="tools" class="box"></div><div class="box"><h2>回滚到 v26</h2><code id="backup"></code><ol id="steps"></ol></div></div>
+</section>
+<noscript>请启用本地 JavaScript 以查看全部章节。</noscript>
+<footer>ER6 &nbsp; / &nbsp; ENGINEERING HANDBOOK <span>MIT · 离线静态版</span></footer>
+</main></body></html>

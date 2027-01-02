@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ER6 · 投屏仪表</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#12253a,#060b11 68%);color:#ecf6ff;font:16px system-ui,sans-serif;min-height:100vh}
+main{max-width:980px;margin:auto;padding:4vw}header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{letter-spacing:2px;margin-bottom:24px}strong{font:italic 800 30px sans-serif;color:#52e5ce}small,footer,label{color:#92abbf;font-size:14px}
+#link{color:#ffc274}#link.ok{color:#52e5ce}article{border:1px solid #29405a;background:#0e1924;border-radius:18px;padding:22px;flex:1;min-width:0}
+.hero{background:linear-gradient(110deg,#10353b,#10202c);margin-bottom:14px}b{display:block;font-size:clamp(20px,3vw,36px);margin:10px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.hero b{font-size:clamp(32px,6vw,64px)}meter{width:100%;height:12px;accent-color:#52e5ce}footer{margin-top:20px}
+@media(max-width:620px){section:not(.hero){display:grid;grid-template-columns:1fr 1fr}article{padding:14px}.hero{flex-wrap:wrap}header{letter-spacing:0}}
+</style>
+<main>
+<header><strong>ER6</strong> 投屏仪表 <small id="link">连接中</small></header>
+<section class="hero" style="padding:24px;border-radius:18px">
+<div><label>投屏占用</label><b id="owner">—</b><small id="transport">—</small></div>
+<div><label>视频帧率 · FPS</label><b id="fps">—</b><meter id="gauge" min="0" max="60" value="0"></meter></div>
+<div><label>码率 · kbps</label><b id="rate">—</b><small id="live">—</small></div>
+</section>
+<section>
+<article><label>蜂窝网络</label><b id="net">—</b><small id="carrier">wwan0</small></article>
+<article><label>麦克风</label><b id="mic">—</b><small>MIC</small></article>
+<article><label>已信任设备</label><b id="peers">—</b><small>设备数</small></article>
+<article><label>有线 TCP</label><b id="tcp">—</b><small>USB NCM</small></article>
+</section>
+<footer>本地只读 · 每 2 秒更新 <time id="stamp">—</time></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const put=(id,v)=>{el(id).textContent=v??'—'};
+async function refresh(){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),1800);
+ try{
+  const res=await fetch('/api/status',{cache:'no-store',signal:ctrl.signal});
+  if(!res.ok)throw Error();
+  const s=await res.json(),v=s.bridge_stats,n=s.wwan0;
+  put('owner',s.projection_lock.owner); put('transport',s.transport_selected);
+  put('fps',v.fps); el('gauge').value=v.fps??0; put('rate',v.kbps);
+  put('live',s.media_live?'媒体已就绪':'等待媒体'); put('mic',s.mic_phase);
+  put('net',n.operstate); put('carrier','wwan0 · '+(n.carrier===null?'未知':n.carrier?'有载波':'无载波'));
+  put('peers',s.trusted_peers); put('tcp',s.wired_tcp_accept?'已接入':'等待');
+  put('link','在线'); el('link').className='ok'; put('stamp',new Date().toLocaleTimeString());
+ }catch{put('link','离线 · 数据已过期');el('link').className=''}
+ finally{clearTimeout(timer)}
+}
+refresh();setInterval(refresh,2000);
+</script>
+</html>

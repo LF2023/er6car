@@ -1,6 +1,6 @@
 # er6-verify-all
 
-Run the eight ER6 offline regression suites sequentially from Windows PowerShell 5.1. No external PowerShell modules or installation steps are required. Use a trusted local checkout. Each selected script runs with your user privileges in its own directory and process. The runner does not sandbox child scripts.
+Run the twelve ER6 offline regression suites sequentially from Windows PowerShell 5.1. No external PowerShell modules or installation steps are required. Use a trusted local checkout. Each selected script runs with your user privileges in its own directory and process. The runner does not sandbox child scripts.
 
 ## Usage
 
@@ -25,11 +25,15 @@ For CI, use `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -
 | 3 | er6-diag-bundle | ps1 |
 | 4 | er6-release-kit | ps1 |
 | 5 | er6-docs-site | ps1 |
-| 6 | p2.8-e2e-suite | wsl-py |
-| 7 | er6-wired-e2e | wsl-ps1 |
-| 8 | er6-carplay-e2e | wsl-ps1 |
+| 6 | er6-carplay-service | ps1 |
+| 7 | p2.8-e2e-suite | wsl-py |
+| 8 | er6-wired-e2e | wsl-ps1 |
+| 9 | er6-carplay-e2e | wsl-ps1 |
+| 10 | er6-h264-probe | wsl-arm |
+| 11 | er6-sw-keys | wsl-arm |
+| 12 | er6-preflight | wsl-arm |
 
-For the last three suites, prepare the default WSL distribution with Python 3, the suite-specific ARM tools, libraries and build artifacts. The Python entry uses `wsl.exe --exec python3 -B` with the drive mapped under `/mnt`. Both WSL PowerShell wrappers launch through Windows PowerShell. `-SkipWsl` skips all three before checking their files. The first five retain their own prerequisites.
+For the last six suites, prepare the default WSL distribution with Python 3, the suite-specific ARM tools, libraries and build artifacts. The Python entry uses `wsl.exe --exec python3 -B` with the drive mapped under `/mnt`. Both WSL PowerShell wrappers launch through Windows PowerShell. The `wsl-arm` entries invoke `wsl.exe --exec qemu-arm-static` with the ARMv7 sysroot loader to run each binary's offline `--selftest`. `-SkipWsl` skips all six before checking their files. The first six retain their own prerequisites.
 
 ## Results
 

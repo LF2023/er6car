@@ -19,9 +19,13 @@ $suites = @(
     New-Suite er6-diag-bundle ps1 'er6-diag-bundle\Test-Er6DiagOffline.ps1'
     New-Suite er6-release-kit ps1 'er6-release-kit\Test-Er6ReleaseKitOffline.ps1'
     New-Suite er6-docs-site ps1 'er6-docs-site\Test-Er6DocsOffline.ps1'
+    New-Suite er6-carplay-service ps1 'carplay-livi-prep\er6-carplay-service\Test-Er6CarplayServiceOffline.ps1'
     New-Suite p2.8-e2e-suite wsl-py 'p2.8-e2e-suite\run_p28_e2e.py'
     New-Suite er6-wired-e2e wsl-ps1 'usb-wired-prep\er6-wired-e2e\Run-Er6WiredE2E.ps1'
     New-Suite er6-carplay-e2e wsl-ps1 'carplay-livi-prep\er6-carplay-e2e\Run-Er6CarplayE2E.ps1'
+    New-Suite er6-h264-probe wsl-arm 'er6-h264-probe\build\er6-h264-probe'
+    New-Suite er6-sw-keys wsl-arm 'er6-sw-keys\build\er6-sw-keys'
+    New-Suite er6-preflight wsl-arm 'er6-preflight\build\er6-preflight'
 )
 
 function Get-SafeTail([string]$OutputText) {
@@ -66,11 +70,15 @@ function Invoke-Suite($Suite, [string]$File) {
         $info.RedirectStandardOutput = $true
         $info.RedirectStandardError = $true
         $info.WorkingDirectory = Split-Path -Parent $File
-        if ($Suite.kind -eq 'wsl-py') {
+        if ($Suite.kind -eq 'wsl-py' -or $Suite.kind -eq 'wsl-arm') {
             if ($File -notmatch '^([A-Za-z]):\\(.+)$') { throw 'Invalid drive' }
             $linux = '/mnt/' + $Matches[1].ToLowerInvariant() + '/' + $Matches[2].Replace('\','/')
             $info.FileName = "$env:SystemRoot\System32\wsl.exe"
-            $info.Arguments = '--exec python3 -B "' + $linux + '"'
+            if ($Suite.kind -eq 'wsl-py') {
+                $info.Arguments = '--exec python3 -B "' + $linux + '"'
+            } else {
+                $info.Arguments = '--exec qemu-arm-static -L /nonexistent /usr/arm-linux-gnueabihf/lib/ld-linux-armhf.so.3 --library-path /usr/arm-linux-gnueabihf/lib "' + $linux + '" --selftest'
+            }
             $info.StandardOutputEncoding = [Text.Encoding]::UTF8
             $info.StandardErrorEncoding = [Text.Encoding]::UTF8
         } else {

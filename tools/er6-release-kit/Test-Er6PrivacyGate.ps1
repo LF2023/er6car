@@ -7,7 +7,10 @@ param(
 $ErrorActionPreference = 'Stop'
 if (!$PSBoundParameters.ContainsKey('Paths')) {
     $Paths = foreach ($dir in 'p2.8-candidate','p2.8-e2e-suite','usb-wired-prep',
-        'carplay-livi-prep','er6-ops','er6-diag-bundle','er6-release-kit') {
+        'carplay-livi-prep','er6-ops','er6-diag-bundle','er6-release-kit',
+        'er6-docs-site','er6-hud-viewer','er6-log-analyzer','er6-sim-lab',
+        'er6-audio-lab','er6-cockpit-hud','er6-log-timeline','er6-usb-bench',
+        'er6-verify-all','er6-h264-probe','er6-sw-keys','er6-preflight','er6-field-kit') {
         Join-Path (Split-Path $PSScriptRoot -Parent) $dir
     }
 }

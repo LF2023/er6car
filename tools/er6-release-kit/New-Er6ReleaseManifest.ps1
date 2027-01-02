@@ -11,9 +11,10 @@ if ([string]::IsNullOrWhiteSpace($Root)) {
 
 function Get-BuildDirectories([IO.DirectoryInfo]$base) {
     foreach ($project in $base.GetDirectories()) {
-        if ($project.Name -notin 'p2.8-candidate','usb-wired-prep','carplay-livi-prep') { continue }
+        $direct = $project.Name -eq 'p2.8-candidate' -or $project.Name -like 'er6-*'
+        if (!$direct -and $project.Name -notin 'usb-wired-prep','carplay-livi-prep') { continue }
         if ($project.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Link' }
-        $parents = if ($project.Name -eq 'p2.8-candidate') { $project } else { $project.GetDirectories() }
+        $parents = if ($direct) { $project } else { $project.GetDirectories() }
         foreach ($parent in $parents) {
             if ($parent.Name -in '.git','target') { continue }
             if ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Link' }
